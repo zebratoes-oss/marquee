@@ -277,6 +277,21 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .prow .nm .bav{width:28px;height:28px}
 .sqt{display:inline-block;width:22px;height:22px;border-radius:5px;margin:0 3px 3px 0;border:2px solid #1d1113;box-shadow:0 2px 0 #1d111340;vertical-align:middle}
 .sqt.empty{background:#2a2224;border-color:#2a2224;opacity:.25}
+/* ---- rankings */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:14px 0 6px}
+.pod{display:grid;justify-items:center;gap:4px;text-align:center;cursor:pointer;background:none;border:0;color:inherit;font:inherit;padding:0}
+.pod .avt{width:52px;height:52px;font-size:28px;border:3px solid var(--medal)}
+.pod.p1 .avt{width:66px;height:66px;font-size:36px}
+.pod .nm{font-weight:700;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .rt{font:400 22px/1 "Bebas Neue",sans-serif}
+.pod .step{width:100%;border-radius:12px 12px 4px 4px;background:var(--medal);color:#1d1113;font:400 26px/1 "Bebas Neue",sans-serif;display:grid;place-items:center;box-shadow:inset 0 -4px 0 #0002}
+.pod.p1{--medal:#e8b923}.pod.p2{--medal:#b8c0cc}.pod.p3{--medal:#c98a5a}
+.pod.p1 .step{height:64px}.pod.p2 .step{height:46px}.pod.p3 .step{height:34px}
+.lb.rk li{grid-template-columns:2.2em auto minmax(0,1fr) auto;cursor:pointer}.lb.rk li .nm{text-align:left;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.lb.rk li .rr{font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.04em}
+.lb.rk{counter-reset:r 3}
+.rkme{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 10%,var(--card));cursor:pointer}
+.rkme b.n{font:400 22px/1 "Bebas Neue",sans-serif;color:var(--blue-ink)}.rkme .rr{font:400 24px/1 "Bebas Neue",sans-serif}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -461,6 +476,10 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     </div>
     <section class="hidden" id="myGames" style="margin:-4px 0 22px"><div class="menu-h" style="margin:0 2px 10px">Your 1v1 games</div><div id="myGamesList" style="display:grid;gap:8px"></div></section>
     <section class="note" id="openLink"><h2 style="font-size:26px">Open a game link</h2><div class="row" style="margin-top:8px"><input class="inp" id="openLinkInp" placeholder="Paste a link a friend texted you" aria-label="Game link" style="flex:1"><button class="btn primary" id="openLinkGo">Open</button></div></section>
+    <section class="note" id="rankHome">
+      <div class="lbhead"><h2 style="font-size:30px">Rankings</h2><div class="seg" id="rkSeg" style="flex:0 1 210px"><button data-v="global" aria-pressed="true">Global</button><button data-v="friends">Friends</button></div></div>
+      <div class="podium" id="rkPodium"></div><ol class="lb rk" id="rkList"></ol><div id="rkMe"></div><p class="fine" id="rkNote" style="margin:8px 0 0"></p>
+    </section>
     <section class="note" id="lbHome"><div class="lbhead"><h2 style="font-size:30px">Leaderboards</h2><div class="pchips" id="lbTabs"></div></div>
       <p class="fine" style="margin:4px 0 0">Daily = rarity points today. Rally and personas = turns you take in one game.</p>
       <ol class="lb" id="lbList"></ol><p class="fine" id="lbNote"></p></section>
@@ -737,6 +756,7 @@ async function boot() {
   } catch (e) { $("lmsg").textContent = "Couldn't load the cast list. Reload to try again."; return; }
   $("loading").classList.add("hidden");
   renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff();
+  setTimeout(async () => { try { if (!("caches" in window)) return; const c = await caches.open("mq-open"), r = await c.match("/__open"); if (!r) return; const j = await r.json(); if (j && j.hash && j.hash === location.hash) { await c.delete("/__open"); G.lastOpen = Date.now(); } else takeParkedOpen(); } catch (e) {} }, 400);
   if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { if (acct()) return; toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 1500); }
   refreshDailyCard();
   route();
@@ -912,11 +932,11 @@ $("addName").onclick = () => addNameInput("");
 function turnsWord(n) { return n === 1 ? "turn" : "turns"; }
 function lbName(id) { return id === "rally" ? "Rally" : id === "daily" ? "Daily #" + todayN() : id.startsWith("daily-") ? "Daily #" + id.slice(6) : Marquee.persona(id).name; }
 function fillPersonas() {
-  const pick = store.get("persona", "blaze"), lb = store.get("lbTab", "rally");
+  const pick = store.get("persona", "blaze"), lb = (v => v === "rated" ? "rally" : v)(store.get("lbTab", "rally"));
   const bots = Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating);
   const LEVELS = [["Beginner", 0, 999], ["Intermediate", 1000, 1499], ["Advanced", 1500, 1999], ["Master", 2000, 99999]];
   $("lv").innerHTML = LEVELS.map(([nm, lo, hi]) => { const g = bots.filter(p => p.rating >= lo && p.rating <= hi); return g.length ? `<div class="pgh">${nm}</div>` + g.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${botAvatar(p.id, 44)}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("") : ""; }).join("");
-  $("lbTabs").innerHTML = `<button data-v="rated" aria-pressed="${lb === "rated"}">Ratings</button><button data-v="daily" aria-pressed="${lb === "daily"}">Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${botAvatar(p.id, 22)}${esc(p.name)}</button>`).join("");
+  $("lbTabs").innerHTML = `<button data-v="daily" aria-pressed="${lb === "daily"}">Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${botAvatar(p.id, 22)}${esc(p.name)}</button>`).join("");
 }
 fillPersonas();
 for (const segId of ["lv", "tm", "liveTm", "lbTabs", "opk", "ltm"]) $(segId).addEventListener("click", e => {
@@ -961,7 +981,7 @@ function startGame(mode, s) {
   if (mode === "local" || mode === "bot") store.set("local", { mode, s });
   show("game"); render(); afterCommit(null);
 }
-$("back").onclick = () => { clearTimeout(G.botTimer); G.mode = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); show("home"); renderMyGames(); refreshDailyCard(); loadBoard(segVal("lbTabs"), $("lbList"), $("lbNote")); };
+$("back").onclick = () => { clearTimeout(G.botTimer); G.mode = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); show("home"); renderMyGames(); refreshDailyCard(); loadBoard(segVal("lbTabs"), $("lbList"), $("lbNote")); loadRanks(); };
 $("menuBtn").onclick = () => { $("rulesCopy").innerHTML = document.querySelector("details.rules ol").outerHTML; sheet("rulesSheet", true); };
 
 /* ---------------- text-a-friend 1v1: no setup screen */
@@ -1637,12 +1657,52 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => {
     const d = e.data || {}; if (d.type !== "open") return;
-    if (d.hash === "#friends") { document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden")); return openFriends(); }
-    if (!/^#(g-|2-|m1-)[A-Za-z0-9-]+$/.test(d.hash || "")) return;
-    document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden"));
-    if (location.hash === d.hash) route(); else location.hash = d.hash;
+    clearParkedOpen(); openTarget(d.hash || "");
   });
 }
+// Where a tapped notification should land. Always reloads the game from the server, even if it's already on screen.
+function openTarget(h) {
+  G.lastOpen = Date.now();
+  document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden"));
+  if (h === "#friends") return openFriends();
+  if (!/^#(g-|2-|m1-)[A-Za-z0-9-]+$/.test(h)) { if (location.hash) history.replaceState(null, "", location.pathname); G.mode = null; show("home"); refreshHome(); return; }
+  if (location.hash === h) route(); else location.hash = h;
+}
+async function clearParkedOpen() { try { if ("caches" in window) await (await caches.open("mq-open")).delete("/__open"); } catch (e) {} }
+async function takeParkedOpen() {
+  try {
+    if (!("caches" in window)) return false;
+    const c = await caches.open("mq-open"), r = await c.match("/__open"); if (!r) return false;
+    const j = await r.json(); await c.delete("/__open");
+    if (!j || Date.now() - j.at > 15 * 60e3) return false;
+    if (G.lastOpen && Date.now() - G.lastOpen < 1500) return true;   // the message already handled it
+    openTarget(j.hash || ""); return true;
+  } catch (e) { return false; }
+}
+function refreshHome() { if (!DB) return; renderMyGames(); refreshDailyCard(); loadMe(); if (typeof loadRanks === "function") loadRanks(); }
+async function refreshLinkGame() {
+  const s = G.s; if (!s || !s.gid || G.mode !== "link") return;
+  try {
+    const j = await srvLoad(s.gid); if (!G.s || G.s.gid !== s.gid) return;
+    G.nudge = j.nudge || null;
+    if (j.v !== G.gv) {
+      G.gv = j.v; G.s = j.state; G.gusers = j.users || G.gusers; G.series = j.series || G.series; if (j.rated) G.rated = j.rated;
+      G.awaitingSend = false; G.lastTn = null; saveGameRow(G.s, "g-" + s.gid); render();
+      if (myTurn()) toast("Your turn!");
+    } else renderDock();
+  } catch (e) {}
+}
+// Every time the app comes back to the front: land on a tapped notification's game, or refresh what's on screen.
+async function onResume() {
+  if (document.hidden || !DB) return;
+  if (G.lastResume && Date.now() - G.lastResume < 800) return; G.lastResume = Date.now();
+  if (await takeParkedOpen()) return;
+  if (!$("game").classList.contains("hidden") && G.mode === "link") refreshLinkGame();
+  else if (!$("home").classList.contains("hidden")) refreshHome();
+}
+document.addEventListener("visibilitychange", onResume);
+window.addEventListener("focus", onResume);
+window.addEventListener("pageshow", onResume);
 // clear the app badge and this game's notifications once you're looking at it
 function clearTurnAlerts(gid) {
   try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
@@ -1760,6 +1820,30 @@ fetch("/data/motm.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null
 }).catch(() => {});
 $("motmCast").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) showPhoto(+b.dataset.a); });
 $("gbPractice").onclick = () => openSetup("bot");
+
+/* ---------------- rankings (rating): global or friends */
+async function loadRanks() {
+  const fr = segVal("rkSeg") === "friends", a = acct();
+  if (fr && !a) { $("rkPodium").innerHTML = ""; $("rkList").innerHTML = ""; $("rkMe").innerHTML = ""; $("rkNote").innerHTML = `<button class="link" style="min-height:0;padding:0" onclick="document.getElementById('acctBtn').click()">Make an account</button> to rank against your friends.`; return; }
+  $("rkNote").textContent = "Loading…";
+  try {
+    const r = await fetch("/api/top?n=" + (G.rkAll ? 100 : 10) + (fr ? "&friends=1" : ""), { headers: authH(), cache: "no-store" }), j = await r.json();
+    const rows = j.rows || [], top = rows.slice(0, 3), rest = rows.slice(3);
+    const pod = (x, i) => x ? `<button class="pod p${i + 1}" data-user="${esc(x.name)}">${avatarHTML(x)}<span class="nm">${esc(x.name)}</span><span class="rt">${ratingTxt(x.rating, x.rn)}</span><span class="step">${i + 1}</span></button>` : "<span></span>";
+    $("rkPodium").innerHTML = rows.length ? pod(top[1], 1) + pod(top[0], 0) + pod(top[2], 2) : "";
+    $("rkList").innerHTML = rest.map(x => `<li class="${a && a.u === x.u ? "me" : ""}" data-user="${esc(x.name)}">${avatarHTML(x)}<span class="nm">${esc(x.name)}</span><span class="rr">${ratingTxt(x.rating, x.rn)}</span></li>`).join("");
+    const me = j.me;
+    $("rkMe").innerHTML = me && me.rank > rows.length ? `<div class="rkme" data-user="${esc(me.name)}"><b class="n">#${me.rank}</b>${avatarHTML(me)}<span><b>You</b> <span class="fine">of ${j.of}</span></span><span class="rr">${ratingTxt(me.rating, me.rn)}</span></div>` : "";
+    $("rkNote").textContent = !rows.length ? (fr ? "Add friends to see how you stack up." : "No rated players yet. Play a bot, a 1v1 or a Party game to get on the board.")
+      : (me ? `You're #${me.rank} of ${j.of}${fr ? " among your friends" : ""}. ` : a && !fr ? "Play a rated game to get ranked. " : !a ? "Make an account to get ranked. " : "") + "? means provisional (under 5 rated games).";
+    if (j.of > rows.length || G.rkAll) $("rkNote").innerHTML += ` <button class="link" id="rkMore" style="min-height:0;padding:0">${G.rkAll ? "Show top 10" : "Show more"}</button>`;
+  } catch (e) { $("rkNote").textContent = "Couldn't load rankings."; }
+}
+$("rkSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("rkSeg").children) x.setAttribute("aria-pressed", x === b); loadRanks(); });
+$("rankHome").addEventListener("click", e => { if (e.target.id === "rkMore") { G.rkAll = !G.rkAll; return loadRanks(); }
+});
+$("rankHome").addEventListener("click", e => { const t = e.target.closest("[data-user]"); if (t) openProfile(t.dataset.user); });
+setTimeout(loadRanks, 0);
 
 /* ---------------- friend leaderboards */
 const devId = (() => { let d = store.get("dev", ""); if (!/^[a-z0-9]{8,32}$/.test(d)) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(""); store.set("dev", d); } return d; })();

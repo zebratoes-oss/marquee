@@ -27,6 +27,9 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin);
   e.waitUntil((async () => {
+    // Park the target where the page can always find it when it comes back to the front. iPhones sometimes resume the
+    // Home Screen app without delivering messages, which left the old screen showing.
+    try { await (await caches.open("mq-open")).put("/__open", new Response(JSON.stringify({ hash: url.hash || "", at: Date.now() }))); } catch (err) {}
     try { if (self.navigator.setAppBadge) { const left = (await self.registration.getNotifications()).length; left ? self.navigator.setAppBadge(left) : self.navigator.clearAppBadge(); } } catch (err) {}
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const w = wins.find(c => c.focused) || wins.find(c => c.visibilityState === "visible") || wins[0];

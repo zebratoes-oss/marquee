@@ -173,10 +173,16 @@ export class Store extends DurableObject {
     if (viewer && viewer !== usr.u) { out.vs = await this.series(viewer, usr.u); out.rel = (usr.friends || []).includes(viewer) ? "friends" : (usr.freqIn || []).includes(viewer) ? "sent" : (usr.freqOut || []).includes(viewer) ? "incoming" : "none"; }
     return out;
   }
-  async top(limit) {
+  // Rankings: everyone with a rated game, or just you and your friends. Includes where you stand.
+  async top(limit, viewer, friendsOnly) {
+    let keep = null;
+    if (friendsOnly) { const me = viewer && await this.kv.get("user:" + viewer); if (!me) return { rows: [], me: null, of: 0 }; keep = new Set((me.friends || []).concat([viewer])); }
     const all = await this.kv.list({ prefix: "user:" }), rows = [];
-    for (const [, usr] of all) if (usr && usr.rn) rows.push({ u: usr.u, name: usr.name, rating: usr.rating ?? START_RATING, rn: usr.rn, av: usr.av || 0 });
-    rows.sort((a, b) => b.rating - a.rating); return { rows: rows.slice(0, limit || 25) };
+    for (const [, usr] of all) if (usr && usr.u && (keep ? keep.has(usr.u) : usr.rn)) rows.push({ u: usr.u, name: usr.name, rating: usr.rating ?? START_RATING, rn: usr.rn || 0, av: usr.av || 0, peak: usr.peak || 0 });
+    rows.sort((a, b) => b.rating - a.rating || b.rn - a.rn || a.name.localeCompare(b.name));
+    rows.forEach((r, i) => r.rank = i + 1);
+    const mine = viewer ? rows.find(r => r.u === viewer) || null : null;
+    return { rows: rows.slice(0, limit || 25), me: mine, of: rows.length };
   }
   async setAvatar(u, data) {
     const usr = await this.kv.get("user:" + u); if (!usr) throw new Error("signed out");
@@ -493,7 +499,7 @@ export default {
         if (fm) { const lv = url.searchParams.get("lv") || "rally"; if (!/^(rally|season|daily-\d{1,5})$/.test(lv)) return bad("bad board"); const r = await st.fbView(fm[1], lv, me, dev); return r ? json(r) : bad("No board with that code", 404); }
         return bad("not found", 404);
       }
-      if (p === "/api/top") return json(await st.top(25));
+      if (p === "/api/top") return json(await st.top(Math.min(100, +url.searchParams.get("n") || 25), me, url.searchParams.get("friends") === "1"));
       const um = /^\/api\/user\/([A-Za-z0-9_]{3,16})$/.exec(p);
       if (um) { const r = await st.profile(um[1], me); return r ? json(r) : bad("not found", 404); }
       if (p === "/api/me/avatar" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.setAvatar(me, b.data ?? null)); }
