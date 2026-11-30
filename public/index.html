@@ -227,6 +227,33 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .gsteps small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .gbox{margin-top:14px;border-radius:12px;background:var(--bg);padding:10px 12px;font-size:13.5px;line-height:1.45;color:var(--muted)}
 .gbox b{color:var(--ink)}
+/* ---- friend boards */
+#fbChips button.add{border-style:dashed}
+.fbposted{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 8%,var(--card));font-size:14px;line-height:1.5}
+.lb li .who2{display:flex;align-items:center;gap:8px;min-width:0}.lb li .who2 .avt{width:28px;height:28px;font-size:16px}
+/* ---- cropper */
+.cropbox{position:relative;width:min(300px,82vw);aspect-ratio:1;margin:14px auto 10px;overflow:hidden;border-radius:18px;background:#111;touch-action:none;cursor:grab}
+#cropImg{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;pointer-events:none}
+.cropmask{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 69.5%,#000a 70%)}
+.cropmask::after{content:"";position:absolute;inset:0;margin:auto;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffffcc;transform:scale(.995)}
+#cropZoom{width:min(300px,82vw);accent-color:var(--blue)}
+/* ---- Movie of the Month + get better */
+.motm{position:relative;overflow:hidden;border-radius:22px;padding:26px 18px 18px;margin:22px 0 14px;color:#fff4c8;border:3px solid #e8b923;background:radial-gradient(120% 90% at 0 0,#3b0a13,#0e0506 65%);box-shadow:0 6px 0 #8a5d08}
+.motm .dc-bulbs{top:8px}
+.motm-k{font:400 16px/1 "Bebas Neue",sans-serif;letter-spacing:.22em;color:#e8b923}
+.motm h2{font:400 clamp(36px,10vw,52px)/1 "Limelight","Bebas Neue",serif!important;color:#fff4c8;margin:10px 0 4px;text-shadow:0 0 14px #ffa04077}
+.motm-meta{font-size:13px;color:#e9cfae;letter-spacing:.02em}
+.motm p{color:#f3dcc0;font-size:15px;line-height:1.5;margin:10px 0}
+.motm .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.motm .chips button{border:1px solid #e8b92366;background:#ffffff10;color:#fff4c8;border-radius:99px;padding:6px 10px;font:600 13px Inter,sans-serif;cursor:pointer}
+.motm .row a{flex:1;text-align:center;text-decoration:none}
+.motm .btn{background:#ffffff14;color:#fff4c8;border-color:#e8b92366}.motm .btn.primary{background:linear-gradient(#ffd84a,#e0a81c);color:#3b0a13;border:0}
+.motm-by{font-size:12px;color:#c9a97f;margin-top:10px;text-align:right}
+.getbetter{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
+.getbetter .gi{width:52px;height:52px;border-radius:16px;background:#7b3fe4;color:#fff;display:grid;place-items:center}
+.getbetter h2{font-size:28px!important}.getbetter .row{grid-column:1/-1}.getbetter .row a{flex:1;text-align:center;text-decoration:none}
+/* ---- grouped bots */
+.pgh{grid-column:1/-1;font:400 18px/1 "Bebas Neue",sans-serif;letter-spacing:.1em;color:var(--muted);margin:8px 2px 0}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -414,6 +441,17 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <section class="note" id="lbHome"><div class="lbhead"><h2 style="font-size:30px">Leaderboards</h2><div class="pchips" id="lbTabs"></div></div>
       <p class="fine" style="margin:4px 0 0">Daily = rarity points today. Rally and personas = turns you take in one game.</p>
       <ol class="lb" id="lbList"></ol><p class="fine" id="lbNote"></p></section>
+    <section class="note" id="fbHome">
+      <div class="lbhead"><h2 style="font-size:30px">Friend leaderboards</h2><button class="btn" id="fbNew" style="min-height:40px">+ New board</button></div>
+      <p class="fine" id="fbIntro" style="margin:4px 0 8px">Make a board for your group chat. Once you join, your Rally and Daily scores post to it automatically under your initials.</p>
+      <div class="pchips" id="fbChips"></div>
+      <div id="fbPanel" class="hidden" style="margin-top:10px">
+        <div class="seg" id="fbLv"><button data-v="rally" aria-pressed="true">Rally best</button><button data-v="today">Today's Daily</button><button data-v="season">Daily season</button></div>
+        <ol class="lb" id="fbList"></ol><p class="fine" id="fbNote"></p>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="fbInvite">Invite friends</button><button class="btn ghost" id="fbLeave">Leave board</button></div>
+      </div>
+      <p class="fine" style="text-align:center;margin:10px 0 0"><button class="link" id="fbJoinBtn" style="min-height:0;padding:4px">Have a code? Join a board</button></p>
+    </section>
     <div class="stat" id="stats"></div>
     <p class="fine" id="srcline"></p>
     <p class="fine" style="text-align:center;margin:0 0 12px"><button class="link" id="guideLink" style="min-height:0;padding:4px">Home Screen app &amp; turn alerts: how to set up</button></p>
@@ -429,6 +467,18 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <li>IMDb's cast lists are the referee. After every round you see what you could have said.</li>
       </ol>
     </details>
+    <section class="motm hidden" id="motm"><span class="dc-bulbs"></span>
+      <div class="motm-k">Badass Movie Of The Month</div>
+      <h2 id="motmTitle"></h2><div class="motm-meta" id="motmMeta"></div>
+      <p id="motmBlurb"></p><div class="chips" id="motmCast"></div>
+      <div class="row"><a class="btn primary" id="motmImdb" target="_blank" rel="noopener">IMDb</a><a class="btn" id="motmTrailer" target="_blank" rel="noopener">Watch the trailer</a></div>
+      <div class="motm-by" id="motmBy"></div>
+    </section>
+    <section class="note getbetter">
+      <span class="gi"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.2 7.4 10.6 16M16.8 7.4 13.4 16M7.5 6h9"/></svg></span>
+      <div><h2>Want to get better?</h2><p class="fine" style="margin:4px 0 0">The <b>Oracle of Bacon</b> maps how any two actors connect, movie by movie. Plug in names you get stuck on and you'll start seeing the web of who's worked with who.</p></div>
+      <div class="row"><a class="btn primary" href="https://oracleofbacon.org/" target="_blank" rel="noopener">Open the Oracle of Bacon</a><button class="btn" id="gbPractice">Practice vs bots</button></div>
+    </section>
     <footer class="fine" id="foot"></footer>
   </div>
 </main>
@@ -492,6 +542,24 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div id="pfH2hBox"><h3 class="bebas" style="font-size:24px;margin-top:6px">Head to head</h3><div id="pfH2h"><p class="fine">Loading…</p></div></div>
   <p class="fine" style="margin-top:12px">Ratings count Practice bots, 1v1s and Party rooms against signed-in players. Daily and Rally don't count.</p>
   <div class="row" style="margin-top:10px"><button class="btn ghost" id="pfOut">Log out</button><button class="btn primary" data-close>Done</button></div>
+</div></div></div>
+
+<div class="sheet hidden" id="fbSheet"><div><div class="wrap">
+  <h2 style="font-size:36px" id="fbTitle">New friend board</h2>
+  <p class="fine" id="fbLead"></p>
+  <div class="field" id="fbNameBox"><label for="fbName">Board name</label><input class="inp" id="fbName" maxlength="28" placeholder="The Group Chat"></div>
+  <div class="field hidden" id="fbCodeBox"><label for="fbCode">Board code</label><input class="inp" id="fbCode" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.2em"></div>
+  <div class="field"><label for="fbIni">Your initials on this board</label><input class="inp ini" id="fbIni" maxlength="3" autocapitalize="characters" placeholder="AAA" style="flex:none;width:7em"></div>
+  <p class="fine" id="fbErr" style="color:var(--warn);min-height:1.2em;margin:6px 0 0"></p>
+  <div class="row" style="margin-top:8px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="fbGo">Create board</button></div>
+</div></div></div>
+
+<div class="sheet hidden" id="cropSheet"><div><div class="wrap" style="text-align:center">
+  <h2 style="font-size:34px">Crop your photo</h2>
+  <p class="fine">Drag to move it. Pinch or use the slider to zoom.</p>
+  <div class="cropbox" id="cropBox"><img id="cropImg" alt=""><div class="cropmask"></div></div>
+  <input type="range" id="cropZoom" min="1" max="5" step="0.01" value="1" aria-label="Zoom">
+  <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="cropSave">Save photo</button></div>
 </div></div></div>
 
 <div class="sheet hidden" id="photoSheet"><div><div class="wrap" style="text-align:center">
@@ -687,8 +755,10 @@ function turnsWord(n) { return n === 1 ? "turn" : "turns"; }
 function lbName(id) { return id === "rally" ? "Rally" : id === "daily" ? "Daily #" + todayN() : id.startsWith("daily-") ? "Daily #" + id.slice(6) : Marquee.persona(id).name; }
 function fillPersonas() {
   const pick = store.get("persona", "blaze"), lb = store.get("lbTab", "rally");
-  $("lv").innerHTML = Marquee.PERSONAS.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${p.emoji}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("");
-  $("lbTabs").innerHTML = `<button data-v="rated" aria-pressed="${lb === "rated"}">🏆 Ratings</button><button data-v="daily" aria-pressed="${lb === "daily"}">📅 Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">🎟️ Rally</button>` + Marquee.PERSONAS.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${p.emoji} ${esc(p.name)}</button>`).join("");
+  const bots = Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating);
+  const LEVELS = [["Beginner", 0, 999], ["Intermediate", 1000, 1499], ["Advanced", 1500, 1999], ["Master", 2000, 99999]];
+  $("lv").innerHTML = LEVELS.map(([nm, lo, hi]) => { const g = bots.filter(p => p.rating >= lo && p.rating <= hi); return g.length ? `<div class="pgh">${nm}</div>` + g.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${p.emoji}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("") : ""; }).join("");
+  $("lbTabs").innerHTML = `<button data-v="rated" aria-pressed="${lb === "rated"}">🏆 Ratings</button><button data-v="daily" aria-pressed="${lb === "daily"}">📅 Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">🎟️ Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${p.emoji} ${esc(p.name)}</button>`).join("");
 }
 fillPersonas();
 for (const segId of ["lv", "tm", "liveTm", "lbTabs", "opk", "ltm"]) $(segId).addEventListener("click", e => {
@@ -1114,7 +1184,7 @@ async function commit(ns) {
 }
 function afterCommit(prev) {
   const s = G.s;
-  if (s.daily && s.st === "over" && prev && prev.st !== "over") { G.quip = Marquee.line("rally", "win"); G.final = { lv: "daily-" + s.daily.n, score: Marquee.dailyScore(s), daily: true }; render(); loadBoard("daily-" + s.daily.n, $("lbGame"), null); }
+  if (s.daily && s.st === "over" && prev && prev.st !== "over") { G.quip = Marquee.line("rally", "win"); G.final = { lv: "daily-" + s.daily.n, score: Marquee.dailyScore(s), daily: true }; if (s.daily.n === todayN()) fbAfterGame("daily-" + s.daily.n, Marquee.dailyScore(s)); render(); loadBoard("daily-" + s.daily.n, $("lbGame"), null); }
   else if (G.mode === "bot" && s.st === "over" && prev && prev.st !== "over") { G.quip = Marquee.line(s.bot.lv, s.win === s.bot.i ? "win" : "lose"); recordBotScore(s); render(); loadBoard(s.bot.lv, $("lbGame"), null); }
   if (G.mode === "bot" && s.st !== "over" && s.tn === s.bot.i) {
     clearTimeout(G.botTimer);
@@ -1139,6 +1209,7 @@ function botMove() {
 async function route() {
   if (!DB) return;
   const h = location.hash.slice(1);
+  if (/^fb-[A-Z0-9]{5}$/.test(h)) { history.replaceState(null, "", location.pathname); show("home"); const c = h.slice(3); if (fboards().some(b => b.code === c)) { fbSel = c; paintFbChips(); $("fbHome").scrollIntoView(); toast("You're already on this board"); } else openFb("join", c); return; }
   if (!h.startsWith("m1-") && !h.startsWith("2-") && !h.startsWith("g-")) return;
   try {
     let s;
@@ -1459,6 +1530,113 @@ $("openLinkGo").onclick = () => {
   $("openLinkInp").value = ""; if (location.hash === "#" + m[1]) route(); else location.hash = m[1];
 };
 
+/* ---------------- Badass Movie Of The Month (edit public/data/motm.json) */
+fetch("/data/motm.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(m => {
+  if (!m || !m.title) return;
+  $("motmTitle").textContent = m.title;
+  $("motmMeta").textContent = [m.year, m.director, m.runtime].filter(Boolean).join(" · ");
+  $("motmBlurb").textContent = m.blurb || "";
+  $("motmImdb").href = m.imdb || "#"; $("motmImdb").classList.toggle("hidden", !m.imdb);
+  $("motmTrailer").href = m.trailer || "#"; $("motmTrailer").classList.toggle("hidden", !m.trailer);
+  $("motmBy").textContent = m.picked || "";
+  const paintCast = () => {
+    if (!DB) return setTimeout(paintCast, 500);
+    let mi = -1; for (let i = 0; i < DB.mTitle.length; i++) if (DB.mTitle[i] === m.title && (!m.year || DB.mYear[i] === m.year)) { mi = i; break; }
+    if (mi < 0) return;
+    const cast = Array.from(DB.castOf(mi)).slice(0, 8);
+    $("motmCast").innerHTML = cast.map(a => `<button data-a="${a}">${esc(DB.aName[a])}</button>`).join("");
+  };
+  paintCast();
+  $("motm").classList.remove("hidden");
+}).catch(() => {});
+$("motmCast").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) showPhoto(+b.dataset.a); });
+$("gbPractice").onclick = () => openSetup("bot");
+
+/* ---------------- friend leaderboards */
+const devId = (() => { let d = store.get("dev", ""); if (!/^[a-z0-9]{8,32}$/.test(d)) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(""); store.set("dev", d); } return d; })();
+const fboards = () => store.get("fboards", []);
+let fbSel = store.get("fbSel", null), fbMode = "create";
+async function fbApi(path, body) {
+  const opt = body ? { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify(Object.assign({ dev: devId }, body)) } : { headers: authH(), cache: "no-store" };
+  const r = await fetch("/api/fb/" + path + (body ? "" : (path.includes("?") ? "&" : "?") + "dev=" + devId), opt);
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Something went wrong"); return j;
+}
+function fbSave(list) { store.set("fboards", list.slice(0, 20)); }
+async function fbSync() {
+  if (!acct()) return;
+  try { const mine = await fbApi("mine"), list = fboards(); for (const b of mine) if (!list.some(x => x.code === b.code)) list.push(b); fbSave(list); } catch (e) {}
+}
+function paintFbChips() {
+  const list = fboards();
+  if (fbSel && !list.some(b => b.code === fbSel)) fbSel = null;
+  if (!fbSel && list.length) fbSel = list[0].code;
+  $("fbChips").innerHTML = list.map(b => `<button data-code="${b.code}" aria-pressed="${b.code === fbSel}">${esc(b.name)}</button>`).join("");
+  $("fbIntro").classList.toggle("hidden", !!list.length); $("fbPanel").classList.toggle("hidden", !list.length);
+  if (fbSel) loadFb();
+}
+async function loadFb() {
+  const code = fbSel; if (!code) return; store.set("fbSel", code);
+  const v = segVal("fbLv"), lv = v === "today" ? "daily-" + todayN() : v;
+  $("fbNote").textContent = "Loading…"; $("fbList").innerHTML = "";
+  try {
+    const j = await fbApi(code + "?lv=" + lv); if (fbSel !== code) return;
+    const unit = n => v === "rally" ? turnsWord(n) : "pts";
+    $("fbList").innerHTML = j.rows.map(r => `<li class="${r.me ? "me" : ""}"><span class="who2">${r.u ? avatarHTML(r) : ""}<b>${esc(r.ini)}</b></span><span>${r.score} ${unit(r.score)}<small>${[r.name ? esc(r.name) : "", r.days ? r.days + " day" + (r.days === 1 ? "" : "s") : ""].filter(Boolean).join(" · ")}</small></span></li>`).join("");
+    $("fbNote").textContent = `${j.members} member${j.members === 1 ? "" : "s"} · code ${j.code}` + (j.rows.length ? "" : v === "rally" ? " · No rally scores yet. Play a Rally and you'll show up here." : v === "today" ? " · Nobody's played today's Daily yet." : " · Daily points add up here all season.");
+    if (!j.joined) $("fbNote").textContent += " · You're not on this board anymore.";
+  } catch (e) { $("fbNote").textContent = e.message; }
+}
+$("fbChips").addEventListener("click", e => { const b = e.target.closest("[data-code]"); if (!b) return; fbSel = b.dataset.code; paintFbChips(); });
+$("fbLv").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("fbLv").children) x.setAttribute("aria-pressed", x === b); loadFb(); });
+function openFb(mode, code) {
+  fbMode = mode;
+  $("fbTitle").textContent = mode === "create" ? "New friend board" : "Join a friend board";
+  $("fbLead").textContent = mode === "create" ? "Name it, pick your initials, then send the invite to your group. Everyone who joins gets their Rally and Daily scores posted here." : "Enter the 5-letter code from your friend's invite. Your Rally and Daily scores will post to the board from now on.";
+  $("fbNameBox").classList.toggle("hidden", mode !== "create"); $("fbCodeBox").classList.toggle("hidden", mode === "create");
+  $("fbGo").textContent = mode === "create" ? "Create board" : "Join board"; $("fbErr").textContent = "";
+  $("fbCode").value = code || ""; $("fbIni").value = store.get("initials", "") || ((acct() || {}).name || "").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+  sheet("fbSheet", true);
+}
+$("fbIni").addEventListener("input", e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); });
+$("fbNew").onclick = () => openFb("create");
+$("fbJoinBtn").onclick = () => openFb("join");
+$("fbGo").onclick = async () => {
+  const ini = $("fbIni").value.trim(); $("fbGo").disabled = true; $("fbErr").textContent = "";
+  try {
+    const j = fbMode === "create" ? await fbApi("create", { name: $("fbName").value, ini }) : await fbApi("join", { code: $("fbCode").value.trim().toUpperCase(), ini });
+    store.set("initials", ini); const list = fboards().filter(b => b.code !== j.code); list.unshift({ code: j.code, name: j.name, ini }); fbSave(list);
+    fbSel = j.code; sheet("fbSheet", false); paintFbChips();
+    toast(fbMode === "create" ? "Board created. Now invite your friends." : `You're on ${j.name}`);
+    if (fbMode === "create") setTimeout(() => $("fbInvite").click(), 400);
+    $("fbHome").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { $("fbErr").textContent = e.message; }
+  finally { $("fbGo").disabled = false; }
+};
+$("fbInvite").onclick = async () => {
+  const b = fboards().find(x => x.code === fbSel); if (!b) return;
+  const url = location.origin + "/#fb-" + b.code, text = `Join my Marquee leaderboard "${b.name}" and our Rally and Daily scores go head to head.\nCode: ${b.code}\n${url}`;
+  if (typeof canShare !== "undefined" && canShare) { try { await navigator.share({ text }); return; } catch (e) {} }
+  const ok = await copyPlain(text); toast(ok ? "Invite copied. Paste it in your group chat." : "Share this code: " + b.code);
+};
+$("fbLeave").onclick = async () => {
+  const b = fboards().find(x => x.code === fbSel); if (!b) return;
+  try { await fbApi("leave", { code: b.code }); } catch (e) {}
+  fbSave(fboards().filter(x => x.code !== b.code)); fbSel = null; paintFbChips(); toast("Left " + b.name);
+};
+// Rally and today's Daily post to every board you're on
+async function fbAutoPost(lv, score) {
+  const list = fboards(); if (!list.length) return null;
+  try { const j = await fbApi("post", { codes: list.map(b => b.code), lv, score }); return j.posted || []; } catch (e) { return null; }
+}
+function fbPostedHTML() {
+  const p = G.final && G.final.fb; if (!p || !p.length) return "";
+  return `<div class="fbposted">Posted to your friend boards: ${p.map(x => `<b>${esc(x.name)}</b> #${x.rank} of ${x.of}`).join(" · ")}</div>`;
+}
+function fbAfterGame(lv, score) {
+  const fin = G.final; if (!fin) return;
+  fbAutoPost(lv, score).then(p => { if (p && p.length && G.final === fin) { fin.fb = p; render(); } });
+}
+setTimeout(() => { paintFbChips(); fbSync().then(paintFbChips); }, 0);
 /* ---------------- accounts: username + password, head-to-head records */
 const acct = () => store.get("acct", null);
 const authH = () => { const a = acct(); return a && a.token ? { authorization: "Bearer " + a.token } : {}; };
@@ -1487,7 +1665,7 @@ $("authGo").onclick = async () => {
     if (!r.ok) throw new Error(j.error || "Couldn't sign in");
     store.set("acct", { token: j.token, name: j.name, u: j.u }); store.set("myName", j.name);
     sheet("authSheet", false); paintAcct(); toast(authMode === "signup" ? `Welcome, ${j.name}!` : `Signed in as ${j.name}`);
-    linkDeviceToAccount(); loadMe();
+    linkDeviceToAccount(); loadMe(); fbSync().then(paintFbChips);
   } catch (e) { $("authErr").textContent = e.message; }
   finally { $("authGo").disabled = false; }
 };
@@ -1561,24 +1739,56 @@ async function openProfile(name) {
 $("pfH2h").addEventListener("click", e => { const b = e.target.closest("[data-user]"); if (b) openProfile(b.dataset.user); });
 // profile photo: crop to a square, shrink, upload
 $("pfAvBtn").onclick = () => { if (G.pfOwn) $("pfFile").click(); };
+const CROP = { pts: new Map() };
 $("pfFile").onchange = async () => {
   const f = $("pfFile").files[0]; $("pfFile").value = ""; if (!f) return;
+  const src = URL.createObjectURL(f), img = $("cropImg");
+  try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = src; }); }
+  catch (e) { return toast("Couldn't open that photo. Try a JPG or PNG."); }
+  sheet("cropSheet", true);
+  requestAnimationFrame(() => {
+    const V = $("cropBox").clientWidth;
+    Object.assign(CROP, { iw: img.naturalWidth, ih: img.naturalHeight, V, base: V / Math.min(img.naturalWidth, img.naturalHeight), z: 1, src });
+    CROP.x = (V - CROP.iw * CROP.base) / 2; CROP.y = (V - CROP.ih * CROP.base) / 2; $("cropZoom").value = 1; cropPaint();
+  });
+};
+function cropPaint() {
+  const c = CROP, sc = c.base * c.z;
+  c.x = Math.min(0, Math.max(c.V - c.iw * sc, c.x)); c.y = Math.min(0, Math.max(c.V - c.ih * sc, c.y));
+  $("cropImg").style.transform = `translate(${c.x}px,${c.y}px) scale(${sc})`;
+}
+function cropZoomTo(z, cx, cy) {
+  const c = CROP, old = c.base * c.z; z = Math.min(5, Math.max(1, z)); const nw = c.base * z;
+  if (cx == null) { cx = c.V / 2; cy = c.V / 2; }
+  c.x = cx - (cx - c.x) * nw / old; c.y = cy - (cy - c.y) * nw / old; c.z = z; $("cropZoom").value = z; cropPaint();
+}
+$("cropZoom").addEventListener("input", e => cropZoomTo(+e.target.value));
+$("cropBox").addEventListener("pointerdown", e => { $("cropBox").setPointerCapture(e.pointerId); CROP.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); CROP.pinch = null; });
+$("cropBox").addEventListener("pointermove", e => {
+  const p = CROP.pts.get(e.pointerId); if (!p) return;
+  if (CROP.pts.size === 1) { CROP.x += e.clientX - p.x; CROP.y += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; cropPaint(); return; }
+  p.x = e.clientX; p.y = e.clientY;
+  const [a, b] = [...CROP.pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), r = $("cropBox").getBoundingClientRect();
+  if (!CROP.pinch) CROP.pinch = { d, z: CROP.z };
+  cropZoomTo(CROP.pinch.z * d / CROP.pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+});
+for (const ev of ["pointerup", "pointercancel"]) $("cropBox").addEventListener(ev, e => { CROP.pts.delete(e.pointerId); CROP.pinch = null; });
+$("cropBox").addEventListener("wheel", e => { e.preventDefault(); const r = $("cropBox").getBoundingClientRect(); cropZoomTo(CROP.z * (e.deltaY < 0 ? 1.08 : 0.93), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$("cropSave").onclick = async () => {
+  const c = CROP, sc = c.base * c.z, sx = -c.x / sc, sy = -c.y / sc, sw = c.V / sc;
+  let data = "";
+  for (const [px, q] of [[320, .85], [256, .78], [200, .7], [160, .6]]) {
+    const cv = document.createElement("canvas"); cv.width = cv.height = px;
+    cv.getContext("2d").drawImage($("cropImg"), sx, sy, sw, sw, 0, 0, px, px);
+    data = cv.toDataURL("image/jpeg", q); if (data.length < 88000) break;
+  }
+  $("cropSave").disabled = true;
   try {
-    const img = new Image(), src = URL.createObjectURL(f);
-    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = src; });
-    let data = "";
-    for (const [px, q] of [[320, .85], [256, .78], [200, .7], [160, .6]]) {
-      const c = document.createElement("canvas"); c.width = c.height = px;
-      const side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
-      c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, px, px);
-      data = c.toDataURL("image/jpeg", q); if (data.length < 88000) break;
-    }
-    URL.revokeObjectURL(src);
-    toast("Uploading photo…");
     const r = await fetch("/api/me/avatar", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ data }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "Upload failed");
-    if (G.meData) G.meData.av = j.av; paintAcct(); openProfile(); toast("Photo updated");
-  } catch (e) { toast(e.message && !/Event/.test(e.message) ? e.message : "Couldn't use that photo. Try a JPG or PNG."); }
+    if (G.meData) G.meData.av = j.av; URL.revokeObjectURL(c.src); sheet("cropSheet", false); paintAcct(); openProfile(); toast("Photo updated");
+  } catch (e) { toast(e.message || "Upload failed"); }
+  finally { $("cropSave").disabled = false; }
 };
 $("pfRemove").onclick = async () => {
   try { const r = await fetch("/api/me/avatar", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ data: null }) }); if (r.ok) { if (G.meData) G.meData.av = 0; paintAcct(); openProfile(); } } catch (e) {}
@@ -1885,6 +2095,7 @@ function dailyResultHTML(s) {
     ${best && bi != null ? `<div class="fine">Rarest pick: <b>${esc(DB.label(best.k[0], bi))}</b> ${tierBadge(best.t, best.p)}</div>` : ""}
     <div class="row" style="margin-top:10px"><button class="btn" id="shareDaily">Copy result</button></div>
     ${today && dbx && score > 0 && !posted ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
+    ${typeof fbPostedHTML === "function" ? fbPostedHTML() : ""}
     <p class="fine" id="postMsg">${posted ? "Posted as " + esc(posted.ini) + "." : today ? "" : "Archive games don't count for the leaderboard."}</p>
     <ol class="lb" id="lbGame"></ol></div>`;
 }
@@ -1939,6 +2150,7 @@ function recordBotScore(s) {
   const lv = s.rally ? "rally" : s.bot.lv, score = (s.mv && s.mv[0]) || 0, prevBest = store.get("best:" + lv, 0);
   if (score > prevBest) store.set("best:" + lv, score);
   G.final = { lv, score, newBest: score > prevBest && score > 0, prevBest, posted: null, won: s.win === 0 };
+  if (s.rally && score > 0) fbAfterGame("rally", score);
   if (!s.rally && s.bot && s.rid && acct()) {
     const fin = G.final;
     fetch("/api/rate/bot", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ lv: s.bot.lv, rid: s.rid, won: s.win === 0 }) })
@@ -1951,6 +2163,7 @@ function scoreCardHTML() {
     <div class="fine" style="text-align:right">${f.newBest ? "<b style='color:var(--good)'>New personal best</b>" : f.prevBest ? "Your best: " + f.prevBest : ""}</div></div>
     ${canPost ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post to leaderboard</button></div>` : ""}
     ${G.final.lv !== "rally" && !G.final.daily ? (G.final.rated ? `<div class="oc-rating" style="margin:8px 0 0">Rating <b>${G.final.rated.r}</b><span class="${G.final.rated.d >= 0 ? "up" : "dn"}">${G.final.rated.d >= 0 ? "+" : ""}${G.final.rated.d}</span></div>` : !acct() ? `<p class="fine" style="margin:8px 0 0"><button class="link" style="min-height:0;padding:0" onclick="document.getElementById('acctBtn').click()">Make an account</button> to earn a rating from bot games.</p>` : "") : ""}
+    ${typeof fbPostedHTML === "function" ? fbPostedHTML() : ""}
     <p class="fine" id="postMsg">${f.posted ? "Posted as " + esc(f.posted.ini) + "." : dbx ? "" : ""}</p>
     <ol class="lb" id="lbGame"></ol></div>`;
 }

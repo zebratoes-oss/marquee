@@ -21,7 +21,7 @@ async function hashPw(pw, saltB64) {
 const SESSION_DAYS = 120;
 // Ratings: Elo, everyone starts at 800. Bots have fixed ratings; the Daily and Rally don't count.
 const START_RATING = 800;
-const BOT_RATINGS = { pete: 400, diane: 700, blaze: 900, tyler: 1100, sam: 1300, harold: 1500, brad: 1700, claire: 2000, proj: 2400 };
+const BOT_RATINGS = { tilly: 250, gus: 550, pete: 400, diane: 700, blaze: 900, greg: 1000, tyler: 1100, coach: 1200, sam: 1300, kenji: 1400, harold: 1500, nora: 1600, brad: 1700, gary: 1850, claire: 2000, fiona: 2200, proj: 2400, critic: 2600, oracle: 2900 };
 const kFactor = n => n < 10 ? 40 : n < 30 ? 28 : 20;
 const expect = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
 const RID_RE = /^[a-z0-9]{6,16}$/;
@@ -182,6 +182,69 @@ export class Store extends DurableObject {
     await this.kv.put("av:" + u, { type: "image/" + m[1], b64: m[2] }); usr.av = (usr.av || 0) + 1; await this.kv.put("user:" + u, usr);
     return { av: usr.av };
   }
+  /* ---------- friend leaderboards: named boards with a join code; Rally best, each Daily, and a Daily season total */
+  fbMid(u, dev) { if (u) return "u:" + u; if (/^[a-z0-9]{8,32}$/.test(dev || "")) return "d:" + dev; throw new Error("Sign in or reload the page"); }
+  fbIni(ini) { const x = String(ini || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); if (!x) throw new Error("Pick your initials (1 to 3 letters)"); return x; }
+  async fbCreate(name, ini, u, dev) {
+    name = String(name || "").trim().replace(/\s+/g, " ").slice(0, 28); if (name.length < 2) throw new Error("Give your board a name");
+    const mid = this.fbMid(u, dev), I = this.fbIni(ini), A = "BCDFGHJKLMNPQRSTVWXZ23456789";
+    let code; for (let i = 0; i < 20; i++) { code = Array.from({ length: 5 }, () => A[Math.floor(Math.random() * A.length)]).join(""); if (!(await this.kv.get("fb:" + code))) break; }
+    await this.kv.put("fb:" + code, { code, name, owner: mid, created: Date.now(), members: { [mid]: { ini: I, u: u || null, joined: Date.now() } } });
+    if (u) await this.fbUserList(u, code, true);
+    return { code, name };
+  }
+  async fbJoin(code, ini, u, dev) {
+    code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); const b = await this.kv.get("fb:" + code); if (!b) throw new Error("No board with that code");
+    const mid = this.fbMid(u, dev); if (Object.keys(b.members).length >= 100 && !b.members[mid]) throw new Error("That board is full");
+    b.members[mid] = { ini: this.fbIni(ini), u: u || null, joined: (b.members[mid] && b.members[mid].joined) || Date.now() };
+    await this.kv.put("fb:" + code, b); if (u) await this.fbUserList(u, code, true);
+    return { code, name: b.name };
+  }
+  async fbLeave(code, u, dev) {
+    const b = await this.kv.get("fb:" + code); const mid = this.fbMid(u, dev);
+    if (b && b.members[mid]) { delete b.members[mid]; await this.kv.put("fb:" + code, b); }
+    if (u) await this.fbUserList(u, code, false); return { ok: true };
+  }
+  async fbUserList(u, code, add) {
+    const usr = await this.kv.get("user:" + u); if (!usr) return;
+    usr.boards = (usr.boards || []).filter(c => c !== code); if (add) usr.boards.unshift(code); usr.boards = usr.boards.slice(0, 20);
+    await this.kv.put("user:" + u, usr);
+  }
+  async fbPost(codes, lv, score, u, dev) {
+    const mid = this.fbMid(u, dev); score = Math.floor(+score);
+    const dm = /^daily-(\d{1,5})$/.exec(lv || "");
+    if (!(lv === "rally" || dm) || !Number.isFinite(score) || score < 0 || score > 10000) throw new Error("bad score");
+    const out = [];
+    for (const code of [...new Set((codes || []).map(c => String(c).toUpperCase()))].slice(0, 20)) {
+      const b = await this.kv.get("fb:" + code); if (!b || !b.members[mid]) continue;
+      const k = "fbs:" + code + ":" + lv + ":" + mid, cur = await this.kv.get(k);
+      if (!cur || score > cur.score) await this.kv.put(k, { score, at: Date.now() });
+      const rows = await this.fbRows(code, lv, b);
+      out.push({ code, name: b.name, rank: rows.findIndex(r => r.mid === mid) + 1, of: rows.length, best: Math.max(score, cur ? cur.score : 0) });
+    }
+    return { posted: out };
+  }
+  async fbRows(code, lv, b) {
+    b = b || await this.kv.get("fb:" + code); if (!b) return [];
+    const who = async mid => { const m = b.members[mid] || {}; let name = null, av = 0, uu = null; if (m.u) { const x = await this.kv.get("user:" + m.u); if (x) { name = x.name; av = x.av || 0; uu = x.u; } } return { ini: m.ini || "???", name, av, u: uu }; };
+    const rows = [];
+    if (lv === "season") {
+      const tot = {};
+      for (const [k, v] of await this.kv.list({ prefix: "fbs:" + code + ":daily-" })) { const mid = k.split(":").slice(3).join(":"); const t = tot[mid] || (tot[mid] = { score: 0, days: 0 }); t.score += v.score; t.days++; }
+      for (const [mid, t] of Object.entries(tot)) if (b.members[mid]) rows.push(Object.assign({ mid, score: t.score, days: t.days }, await who(mid)));
+    } else {
+      for (const [k, v] of await this.kv.list({ prefix: "fbs:" + code + ":" + lv + ":" })) { const mid = k.slice(("fbs:" + code + ":" + lv + ":").length); if (b.members[mid]) rows.push(Object.assign({ mid, score: v.score, at: v.at }, await who(mid))); }
+    }
+    rows.sort((x, y) => y.score - x.score || (x.at || 0) - (y.at || 0));
+    return rows;
+  }
+  async fbView(code, lv, u, dev) {
+    code = String(code || "").toUpperCase(); const b = await this.kv.get("fb:" + code); if (!b) return null;
+    let mid = null; try { mid = this.fbMid(u, dev); } catch (e) {}
+    const rows = (await this.fbRows(code, lv, b)).slice(0, 50).map(r => ({ ini: r.ini, name: r.name, av: r.av, u: r.u, score: r.score, days: r.days, me: r.mid === mid }));
+    return { code, name: b.name, members: Object.keys(b.members).length, joined: !!(mid && b.members[mid]), mine: mid ? b.members[mid] || null : null, rows };
+  }
+  async fbMine(u) { const usr = await this.kv.get("user:" + u); const out = []; for (const c of (usr && usr.boards) || []) { const b = await this.kv.get("fb:" + c); if (b) out.push({ code: c, name: b.name, ini: (b.members["u:" + u] || {}).ini || "" }); } return out; }
   /* ---------- pictures: IMDb headshots and posters, then Wikimedia; cached for two weeks (misses for a day) */
   async photo(id, name) {
     const key = "ph:" + id, hit = await this.kv.get(key);
@@ -353,6 +416,21 @@ export default {
       if (p === "/api/rate/bot" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateBot(me, String(b.lv || ""), String(b.rid || ""), !!b.won)); }
       if (p === "/api/rate/group" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateGroup(String(b.room || ""), me)); }
       if (p === "/api/room/claim" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.claimRoom(String(b.room || ""), String(b.uid || ""), me)); }
+      if (p.startsWith("/api/fb/")) {
+        const dev = url.searchParams.get("dev") || null;
+        if (req.method === "POST") {
+          const b = await body(req), d = b.dev || dev;
+          if (p === "/api/fb/create") return json(await st.fbCreate(b.name, b.ini, me, d));
+          if (p === "/api/fb/join") return json(await st.fbJoin(b.code, b.ini, me, d));
+          if (p === "/api/fb/leave") return json(await st.fbLeave(String(b.code || "").toUpperCase(), me, d));
+          if (p === "/api/fb/post") return json(await st.fbPost(b.codes, String(b.lv || ""), b.score, me, d));
+          return bad("not found", 404);
+        }
+        if (p === "/api/fb/mine") return json(me ? await st.fbMine(me) : []);
+        const fm = /^\/api\/fb\/([A-Z0-9]{5})$/.exec(p);
+        if (fm) { const lv = url.searchParams.get("lv") || "rally"; if (!/^(rally|season|daily-\d{1,5})$/.test(lv)) return bad("bad board"); const r = await st.fbView(fm[1], lv, me, dev); return r ? json(r) : bad("No board with that code", 404); }
+        return bad("not found", 404);
+      }
       if (p === "/api/top") return json(await st.top(25));
       const um = /^\/api\/user\/([A-Za-z0-9_]{3,16})$/.exec(p);
       if (um) { const r = await st.profile(um[1], me); return r ? json(r) : bad("not found", 404); }
@@ -400,6 +478,6 @@ export default {
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
-    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player/.test(m) ? 400 : 500); }
+    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score/.test(m) ? 400 : 500); }
   }
 };
