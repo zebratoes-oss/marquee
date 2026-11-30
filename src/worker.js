@@ -186,10 +186,23 @@ export class Store extends DurableObject {
     if (u) { const usr = await this.kv.get("user:" + u); if (usr) { usr.eps = [sub.endpoint].concat((usr.eps || []).filter(e => e !== sub.endpoint)).slice(0, 8); await this.kv.put("user:" + u, usr); } }
     return { ok: true };
   }
-  async inbox(ep) { const k = "inbox:" + await sha(ep); const m = await this.kv.get(k); return m || null; }
+  // Each phone keeps a short queue (latest message per game). Every push pops the oldest one, so two games
+  // pinging at once show two notifications. If the queue is empty, the last message is shown again
+  // (browsers require every push to show something).
+  async inbox(ep) {
+    const k = "inbox:" + await sha(ep); let box = await this.kv.get(k); if (!box) return null;
+    if (!box.q) box = { q: [box], last: null };
+    box.q = box.q.filter(m => Date.now() - m.at < 864e5);
+    const m = box.q.shift() || box.last; box.last = m || null;
+    await this.kv.put(k, box); return m || null;
+  }
   async notify(ep, notice, url) {
     const h = await sha(ep), sub = await this.kv.get("sub:" + h); if (!sub) return 0;
-    await this.kv.put("inbox:" + h, { title: String(notice.title || "Marquee").slice(0, 80), body: String(notice.body || "").slice(0, 240), url, at: Date.now() });
+    const gid = (/#g-([a-z0-9]+)/.exec(url || "") || [])[1] || null;
+    const msg = { title: String(notice.title || "Marquee").slice(0, 80), body: String(notice.body || "").slice(0, 240), url, gid, at: Date.now() };
+    let box = await this.kv.get("inbox:" + h); if (!box || !box.q) box = { q: [], last: null };
+    box.q = box.q.filter(m => m.gid !== gid || !gid).concat(msg).slice(-6);
+    await this.kv.put("inbox:" + h, box);
     const v = await this.vapid(), aud = new URL(sub.endpoint).origin;
     const head = b64uText(JSON.stringify({ typ: "JWT", alg: "ES256" }));
     const claims = b64uText(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:marquee-alerts@example.com" }));

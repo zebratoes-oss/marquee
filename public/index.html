@@ -115,6 +115,48 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .h2h b{font-weight:700}.h2h .sc{font:400 26px/1 "Bebas Neue",sans-serif;white-space:nowrap}.h2h .sc i{font-style:normal;color:var(--muted);margin:0 4px}
 .series{display:inline-block;margin:6px 0 2px;background:var(--ink);color:var(--bg);border-radius:99px;padding:5px 14px;font:400 20px/1 "Bebas Neue",sans-serif;letter-spacing:.06em}
 .hero{padding-top:62px}
+/* ---- 1v1 polish */
+.youtag{display:inline-block;margin-left:8px;font:700 10px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:#f4f0ea;color:#16110f;border-radius:99px;padding:3px 7px 2px;vertical-align:4px}
+.prow.turn{background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 35%,transparent),#ffffff0a 70%);box-shadow:inset 4px 0 0 var(--blue)}
+.turnline{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 -2px;font:400 18px/1 "Bebas Neue",sans-serif;letter-spacing:.12em;color:#cfc6bb}
+.turnline.mine{color:#9ec0ff}
+.pdot{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:pdot 1.6s ease-out infinite}
+@keyframes pdot{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 60%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+.wait.w-link{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wait.w-link #waitMsg{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center}
+.wait.w-link #waitMsg b{font:400 24px/1 "Bebas Neue",sans-serif;letter-spacing:.04em}
+.wait.w-link #waitMsg small{grid-column:2;color:var(--muted);font-size:13.5px;line-height:1.35}
+.wait.w-link .pdot{color:var(--blue);margin:0 2px}
+.wait.w-link .btn{width:100%}.wait.w-link .btn.hidden{display:none}
+.wait.w-link:has(#alertBtn2.hidden) #resend,.wait.w-link:has(#resend.hidden) #alertBtn2{grid-column:1/-1}
+.oc-nudge{font-size:14px;color:var(--muted);margin-top:10px}.oc-nudge .link{min-height:0;padding:0;font-size:14px}
+.tipmini{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;margin:14px 0 4px;border:1px solid color-mix(in srgb,var(--blue) 30%,var(--line));border-radius:14px;padding:10px 10px 10px 12px;background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.tipmini .bell{width:40px;height:40px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
+.tipmini b{display:block;font-size:15px}.tipmini small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+.tipmini .btn{min-height:38px;padding:6px 14px;font-size:14px}
+.tipmini .x{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;padding:6px;min-height:0}
+.tipmini ol{grid-column:1/-1;margin:2px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+.overcard{position:relative;overflow:hidden;text-align:center;border-radius:20px;padding:22px 16px 18px;margin:12px 0;border:2px solid var(--line);background:var(--card)}
+.overcard.win{border-color:#e8b923;background:radial-gradient(120% 80% at 50% 0,#fff3c4,var(--card) 70%)}
+.overcard.lose{background:radial-gradient(120% 80% at 50% 0,color-mix(in srgb,var(--crimson) 10%,var(--card)),var(--card) 70%)}
+.oc-kicker{font:400 15px/1 "Bebas Neue",sans-serif;letter-spacing:.22em;color:var(--muted)}
+.overcard h3{font:400 clamp(44px,13vw,64px)/1 "Bebas Neue",sans-serif;letter-spacing:.03em;margin:8px 0 4px}
+.overcard.win h3{color:#8a5d08}
+.oc-sub{color:var(--muted);font-size:15px;margin-bottom:12px}
+.oc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.oc-stats div{background:var(--bg);border-radius:12px;padding:10px 4px}.oc-stats b{display:block;font:400 30px/1 "Bebas Neue",sans-serif}.oc-stats span{font-size:12px;color:var(--muted)}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;opacity:0;animation:fall 2.6s ease-in forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(340px) rotate(540deg)}}
+.gamerow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;min-height:62px;color:inherit;font:inherit;cursor:pointer}
+.gamerow.mine{border-color:color-mix(in srgb,var(--blue) 55%,var(--line));box-shadow:0 3px 0 color-mix(in srgb,var(--blue) 35%,transparent)}
+.gamerow .gav{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:400 24px/1 "Bebas Neue",sans-serif;color:#fff;background:#6b5f57}
+.gamerow.mine .gav{background:var(--blue)}
+.gamerow b{display:block;font-size:16px}.gamerow small{display:block;color:var(--muted);font-size:13px}
+.chip{display:inline-block;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.turn{background:var(--blue);color:#fff}.chip.wait{background:var(--line);color:var(--muted)}.chip.won{background:#e8b923;color:#3b0a13}.chip.lost{background:color-mix(in srgb,var(--crimson) 14%,var(--card));color:var(--crimson)}
+.tbadge{position:absolute;top:10px;right:10px;min-width:24px;height:24px;border-radius:99px;background:#fff;color:#1239a8;font:800 13px/24px Inter,sans-serif;text-align:center;padding:0 6px;box-shadow:0 2px 0 #0003}
+.tilebtn{position:relative}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -297,8 +339,8 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       </div>
       <button class="rowbtn" data-mode="local"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span><b>Pass &amp; play</b><span>One phone, up to 6 players around the table.</span></span><span class="chev">›</span></button>
     </div>
+    <section class="hidden" id="myGames" style="margin:-4px 0 22px"><div class="menu-h" style="margin:0 2px 10px">Your 1v1 games</div><div id="myGamesList" style="display:grid;gap:8px"></div></section>
     <section class="note" id="openLink"><h2 style="font-size:26px">Open a game link</h2><div class="row" style="margin-top:8px"><input class="inp" id="openLinkInp" placeholder="Paste a link a friend texted you" aria-label="Game link" style="flex:1"><button class="btn primary" id="openLinkGo">Open</button></div></section>
-    <section class="note hidden" id="myGames"><h2 style="font-size:30px">Your 1v1 games</h2><div id="myGamesList" style="display:grid;gap:8px;margin-top:8px"></div><p class="fine" style="margin:8px 0 0">Open the newest link your friend texts you to update a game.</p></section>
     <section class="note" id="lbHome"><div class="lbhead"><h2 style="font-size:30px">Leaderboards</h2><div class="pchips" id="lbTabs"></div></div>
       <p class="fine" style="margin:4px 0 0">Daily = rarity points today. Rally and personas = turns you take in one game.</p>
       <ol class="lb" id="lbList"></ol><p class="fine" id="lbNote"></p></section>
@@ -405,6 +447,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <h2 style="font-size:38px">Send it to <span id="sendTo"></span></h2>
   <p class="fine" id="sendLead">Copy this link to let them know you went. Your move is saved in it; they open it and play.</p>
   <div class="note" id="sendPreview"></div>
+  <button class="btn primary hidden" id="shareLink" style="width:100%;min-height:54px;font-size:17px;margin-bottom:8px">Share to Messages</button>
   <button class="btn primary" id="copyLink" style="width:100%;min-height:54px;font-size:17px">1. Copy message + link</button>
   <p class="fine" id="copyHint" style="margin:8px 0 10px"><b>2.</b> Go to your text thread with <span id="sendTo2"></span> and paste it. <b>3.</b> That's it: when they open it, their turn (and clock) starts.</p>
   <textarea class="copybox" id="linkText" readonly rows="4" aria-label="Message and link to send"></textarea>
@@ -669,17 +712,23 @@ function saveGameRow(s, code) {
   store.set("games", all);
 }
 function renderMyGames() {
-  const local = store.get("games", {}), merged = Object.assign({}, local);
-  if (G.meData && G.meData.games) for (const g of G.meData.games) merged[g.gid] = { code: "g-" + g.gid, p: g.p, tn: g.tn, st: g.st, win: g.win, me: g.me, at: g.at };
-  const rows = Object.entries(merged).sort((a, b) => b[1].at - a[1].at).slice(0, 8);
+  const merged = Object.assign({}, store.get("games", {}));
+  if (G.meData && G.meData.games) for (const g of G.meData.games) if (!merged[g.gid] || merged[g.gid].at < g.at) merged[g.gid] = { code: "g-" + g.gid, p: g.p, tn: g.tn, st: g.st, win: g.win, me: g.me, at: g.at };
+  const rank = g => g.st === "over" ? 2 : g.me === g.tn ? 0 : 1;
+  const rows = Object.entries(merged).sort((a, b) => rank(a[1]) - rank(b[1]) || b[1].at - a[1].at).slice(0, 8);
   $("myGames").classList.toggle("hidden", !rows.length);
+  const yourTurn = rows.filter(([, g]) => rank(g) === 0).length, tile = document.querySelector('.menu [data-mode="link"]');
+  if (tile) { let bd = tile.querySelector(".tbadge"); if (!bd && yourTurn) { bd = document.createElement("span"); bd.className = "tbadge"; tile.appendChild(bd); } if (bd) { bd.textContent = yourTurn; bd.classList.toggle("hidden", !yourTurn); bd.title = yourTurn + " waiting on you"; } }
   $("myGamesList").innerHTML = rows.map(([gid, g]) => {
     const others = g.p.filter((_, i) => i !== g.me).join(", ") || g.p.join(", ");
-    const status = g.st === "over" ? `Final: ${esc(g.p[g.win] ?? "nobody")} won` : g.me === g.tn ? `<b style="color:var(--blue-ink)">Your turn</b>` : `Waiting on ${esc(g.p[g.tn])}`;
-    return `<button class="dayrow" data-code="${esc(g.code)}"><span class="n" style="font-size:20px">vs</span><span>${esc(others)}<small>${status}</small></span><span class="fine">${new Date(g.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></button>`;
+    const chip = g.st === "over" ? (g.me == null ? `<span class="chip wait">Final</span>` : g.win === g.me ? `<span class="chip won">You won</span>` : `<span class="chip lost">You lost</span>`)
+      : g.me === g.tn ? `<span class="chip turn">Your turn</span>` : `<span class="chip wait">Their turn</span>`;
+    const when = new Date(g.at), ago = Date.now() - g.at;
+    const t = ago < 36e5 ? Math.max(1, Math.round(ago / 6e4)) + "m ago" : ago < 864e5 ? Math.round(ago / 36e5) + "h ago" : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return `<button class="gamerow${rank(g) === 0 ? " mine" : ""}" data-code="${esc(g.code)}"><span class="gav">${esc((others[0] || "?").toUpperCase())}</span><span><b>vs ${esc(others)}</b><small>${t}</small></span>${chip}</button>`;
   }).join("");
 }
-$("myGamesList").addEventListener("click", e => { const b = e.target.closest("button[data-code]"); if (b) location.hash = b.dataset.code; });
+$("myGamesList").addEventListener("click", e => { const b = e.target.closest("button[data-code]"); if (!b) return; if (location.hash === "#" + b.dataset.code) route(); else location.hash = b.dataset.code; });
 function askWho(s) {
   $("whoList").innerHTML = s.p.map((n, i) => `<button class="dayrow" data-i="${i}"><span class="n" style="font-size:20px">${i + 1}</span><span>${esc(n)}<small>${i === s.tn && s.st !== "over" ? "Up next" : ""}</small></span><span></span></button>`).join("");
   sheet("whoSheet", true);
@@ -708,13 +757,19 @@ function render() {
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.75">🎟️ Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
-  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"><span class="nm">${esc(name)}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
+  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"><span class="nm">${esc(name)}${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
+  if (G.mode === "link" && !s.daily && !s.rally && s.st !== "over" && G.me != null) {
+    const mine = myTurn();
+    $("score").innerHTML += `<div class="turnline${mine ? " mine" : ""}"><span class="pdot"></span>${mine ? (s.st === "chal" ? "You've been challenged" : "Your move") : G.awaitingSend ? "Send your link" : "Waiting on " + esc(s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn])}</div>`;
+  }
+  if (G.mode === "link" && !s.daily) $("gttl").querySelector("small").textContent = (s.st === "over" ? "Final · " : "Round " + s.rd + " · ") + Marquee.lives(s) + (Marquee.lives(s) === 1 ? " life" : " lives") + " each";
   // last round summary
   $("lastRound").innerHTML = s.lr ? roundNote(s.lr) : "";
   $("chain").innerHTML = s.ch.length ? s.ch.map((it, i) => stubHTML(it, s.cb[i])).join("")
     : (s.st === "over" ? "" : `<div class="empty">${esc(s.p[s.tn])} opens round ${s.rd} by naming any ${Marquee.needKind(s) === "m" ? "movie" : "actor"}.${firstMoveClock(s)}</div>`);
   if (s.st === "over" && s.daily) $("chain").innerHTML = dailyResultHTML(s);
   else if (s.st === "over" && s.rally) $("chain").innerHTML = `<div class="note end"><h3 class="bebas" style="font-size:34px">Rally over: ${(s.mv && s.mv[0]) || 0} ${turnsWord((s.mv && s.mv[0]) || 0)}</h3><div class="fine">Usher stumped ${s.stumps || 0} time${s.stumps === 1 ? "" : "s"} · ${Object.keys(s.fu || {}).length} franchise${Object.keys(s.fu || {}).length === 1 ? "" : "s"} used</div></div>` + (G.final ? scoreCardHTML() : "");
+  else if (s.st === "over" && G.mode === "link" && s.p.length === 2) $("chain").innerHTML = overCardHTML(s);
   else if (s.st === "over") $("chain").innerHTML = `<div class="note end"><h3 class="bebas" style="font-size:34px">${esc(s.p[s.win] ?? "Nobody")} wins</h3>${typeof seriesLine === "function" ? seriesLine(s) + acctNudge(s) : ""}<div class="fine">${s.hs.length} rounds · longest chain ${Math.max(0, ...s.hs.map(h => h.n))}</div></div>` + (G.mode === "bot" && G.final ? scoreCardHTML() : "");
   const fuKeys = Object.values(s.fu || {});
   $("fuLine").classList.toggle("hidden", !fuKeys.length);
@@ -762,7 +817,12 @@ function renderDock() {
   $("playArea").classList.toggle("hidden", over || !mine);
   $("waitArea").classList.toggle("hidden", over || mine);
   $("resend").classList.toggle("hidden", G.mode !== "link" || (!(s.gid && G.me == null) && !G.awaitingSend && !(s.cb.length && s.cb[s.cb.length - 1] === G.me)));
-  if (!over && !mine) {
+  $("waitArea").classList.toggle("w-link", G.mode === "link" && !over && !mine && G.me != null);
+  if (!over && !mine && G.mode === "link" && G.me != null && !G.awaitingSend) {
+    const who = s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn];
+    $("waitMsg").innerHTML = `<span class="pdot"></span><b>Waiting on ${esc(who)}</b><small>This screen updates by itself. ${alertsOn() ? "You'll get a ping when they go." : "Turn on alerts to get pinged when they go."}</small>`;
+    $("resend").textContent = "Share link again";
+  } else if (!over && !mine) {
     $("waitMsg").textContent = G.mode === "bot" ? "The bot is thinking…" : G.mode === "link"
       ? (s.gid && G.me == null ? "Pick which player you are to join in." : G.awaitingSend ? `Paste the link in your text thread so ${s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn]} can go.` : `It's ${s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn]}'s turn. They'll text you a link when they've gone.`)
       : `Waiting on ${s.p[s.tn]}…`;
@@ -952,7 +1012,7 @@ async function route() {
         if (me != null) setLinkMe(s, me);
       }
       G.me = me;
-      saveGameRow(s, s.gid && G.gv ? "g-" + s.gid : h);
+      saveGameRow(s, s.gid && G.gv ? "g-" + s.gid : h); clearTurnAlerts(s.gid);
       if (me != null) claimSeat(s.gid, me);
     }
     startGame("link", s);
@@ -1090,7 +1150,21 @@ async function enableAlerts() {
 }
 $("alertBar").onclick = enableAlerts;
 $("alertBtn2").onclick = enableAlerts;
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", e => {
+    const d = e.data || {}; if (d.type !== "open" || !/^#(g-|2-|m1-)[A-Za-z0-9-]+$/.test(d.hash || "")) return;
+    document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden"));
+    if (location.hash === d.hash) route(); else location.hash = d.hash;
+  });
+}
+// clear the app badge and this game's notifications once you're looking at it
+function clearTurnAlerts(gid) {
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
+  if (!gid || !("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications({ tag: "marquee-" + gid })).then(ns => (ns || []).forEach(n => n.close())).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && G.s && G.mode === "link") clearTurnAlerts(G.s.gid); });
 
 async function buildNotice(prev, s) {
   let title = "Marquee", body = "";
@@ -1154,13 +1228,10 @@ document.addEventListener("click", e => {
 /* ---------------- alert instructions inside a text game */
 function alertTip(s) {
   if (G.mode !== "link" || !s || s.st === "over" || alertsOn() || store.get("tipHidden:" + s.gid, false)) return "";
-  const ios = isIOS && !standalone();
-  const steps = ios
-    ? `<ol><li>Tap <b>Copy game link</b> below.</li><li>In Safari, tap <b>Share → Add to Home Screen</b>.</li><li>Open <b>Marquee</b> from your Home Screen, paste the link into <b>Open a game link</b>, then tap <b>Turn on alerts</b>.</li></ol>
-       <div class="row"><button class="btn" data-tip="copy">Copy game link</button><button class="btn ghost" data-tip="hide">Not now</button></div>`
-    : `<div class="fine">You'll get a notification every time it's your move, even with the site closed.</div>
-       <div class="row"><button class="btn primary" data-tip="on">Turn on alerts</button><button class="btn ghost" data-tip="hide">Not now</button></div>`;
-  return `<div class="tipcard"><b>Get a ping when it's your turn</b>${steps}</div>`;
+  const bell = '<span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>';
+  if (isIOS && !standalone()) return `<div class="tipmini">${bell}<span><b>Turn alerts</b><small>iPhone needs the Home Screen app for alerts:</small></span><button class="btn" data-tip="copy">Copy link</button><button class="x" data-tip="hide" aria-label="Hide">×</button>
+    <ol><li>Tap <b>Copy link</b>, then in Safari tap <b>Share</b> and <b>Add to Home Screen</b>.</li><li>Open <b>Marquee</b> from your Home Screen, paste the link into <b>Open a game link</b> and tap <b>Turn on alerts</b>.</li></ol></div>`;
+  return `<div class="tipmini">${bell}<span><b>Turn alerts</b><small>Get pinged on your move, even with the site closed.</small></span><button class="btn primary" data-tip="on">Turn on</button><button class="x" data-tip="hide" aria-label="Hide">×</button></div>`;
 }
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-tip]"); if (!t || !G.s) return;
@@ -1255,6 +1326,18 @@ function seriesLine(s) {
 }
 paintAcct();
 
+function overCardHTML(s) {
+  const me = G.me, won = me != null && s.win === me, lost = me != null && s.win != null && s.win !== me;
+  const opp = me != null ? s.p[1 - me] : null, longest = Math.max(0, ...s.hs.map(h => h.n));
+  const title = won ? "You win!" : lost ? `${esc(s.p[s.win])} wins` : `${esc(s.p[s.win] ?? "Nobody")} wins`;
+  const sub = won ? `${esc(opp)} spelled ${Marquee.lifeWord(s)}. Nice work.` : lost ? `You spelled ${Marquee.lifeWord(s)}. Run it back?` : "";
+  const colors = ["#e8b923", "#1f5eff", "#c4162f", "#7b3fe4", "#2bb673"];
+  const conf = won ? `<div class="confetti">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 7) * 0.12}s"></i>`).join("")}</div>` : "";
+  return `<div class="overcard ${won ? "win" : lost ? "lose" : ""}">${conf}<div class="oc-kicker">Final · ${s.hs.length} round${s.hs.length === 1 ? "" : "s"}</div><h3>${title}</h3>${sub ? `<div class="oc-sub">${sub}</div>` : ""}
+    ${seriesLine(s)}
+    <div class="oc-stats"><div><b>${s.hs.length}</b><span>Rounds</span></div><div><b>${longest}</b><span>Longest chain</span></div><div><b>${me != null && s.mv ? s.mv[me] || 0 : (s.mv || []).reduce((a, b) => a + b, 0)}</b><span>${me != null ? "Your moves" : "Moves"}</span></div></div>
+    ${acctNudge(s).replace('class="fine" style="margin-top:6px"', 'class="oc-nudge"')}</div>`;
+}
 function describeMove(prev, s) {
   if (s.rd !== prev.rd || s.st === "over") {
     const lr = s.lr; return lr ? `Round ${lr.rd} over: ${s.p[lr.loser]} takes a letter. ${whyText(lr)}` : "";
@@ -1301,12 +1384,19 @@ async function copyPlain(t, box) {
   if (!ok && box) { try { box.focus(); box.select(); box.setSelectionRange(0, t.length); ok = document.execCommand("copy"); } catch (e) {} }
   return ok;
 }
+const canShare = !!navigator.share && (isIOS || /Android/i.test(navigator.userAgent));
+const copyLabel = () => canShare ? "Copy instead" : "1. Copy message + link";
+if (canShare) {
+  $("shareLink").classList.remove("hidden"); $("copyLink").classList.remove("primary"); $("copyLink").textContent = copyLabel();
+  $("copyHint").innerHTML = "Pick Messages and send it to your friend. When they open it, their turn (and clock) starts.";
+  $("shareLink").onclick = async () => { if (!G.lastSend) return; try { await navigator.share({ text: G.lastSend.msg + "\n" + G.lastSend.url }); } catch (e) {} };
+}
 $("copyLink").onclick = async () => {
   if (!G.lastSend) return;
   const ok = await copyPlain(G.lastSend.msg + "\n" + G.lastSend.url, $("linkText"));
   $("copyLink").textContent = ok ? "Copied! Now paste it in Messages" : "Copy didn't work: use the box below";
   toast(ok ? "Copied. Paste it into your text thread" : "Tap the box, Select All, then Copy");
-  setTimeout(() => { $("copyLink").textContent = "1. Copy message + link"; }, 3500);
+  setTimeout(() => { $("copyLink").textContent = copyLabel(); }, 3500);
 };
 $("linkText").addEventListener("focus", e => e.target.select());
 $("resend").onclick = () => { if (G.mode === "link" && G.s && G.s.gid && G.me == null) return askWho(G.s); if (G.lastSend) sheet("send", true); else openSend(null); };
