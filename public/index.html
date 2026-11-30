@@ -310,7 +310,16 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .lk-end{display:grid;gap:4px;justify-items:start;min-width:0}.lk-end.r{justify-items:end;text-align:right}
 .lk-end small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .lk-end b{font:400 22px/1.05 "Bebas Neue",sans-serif;letter-spacing:.02em}
-.lk-end .mono{width:46px;height:46px}
+.lk-end .mono{width:64px;height:64px;font-size:22px;cursor:zoom-in;box-shadow:0 0 0 3px var(--card),0 0 0 5px #7fd34e}
+.lk-end b{cursor:zoom-in}
+.lk-end .tapme{font-size:11px;color:var(--muted)}
+.lk-pic{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#000b;padding:20px;animation:lkfade .18s}
+@keyframes lkfade{from{opacity:0}}
+.lk-pic-card{position:relative;width:min(360px,100%);background:var(--card);border-radius:20px;overflow:hidden;border:3px solid #16110f;box-shadow:0 10px 0 #16110f55}
+.lk-pic-img{aspect-ratio:3/4;background:#2a2622 center/cover no-repeat;display:grid;place-items:center;font:400 96px/1 "Bebas Neue",sans-serif;color:#fff}
+.lk-pic-txt{padding:12px 14px 16px}.lk-pic-txt small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2f7a1f}
+.lk-pic-txt b{display:block;font:400 30px/1.05 "Bebas Neue",sans-serif}.lk-pic-txt p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.lk-pic-x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:1}
 .lk-mid{text-align:center}.lk-mid b{display:block;font:400 26px/1 "Bebas Neue",sans-serif;color:#2f7a1f}.lk-mid small{font-size:12px;color:var(--muted)}
 .lk-score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .lk-score div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}.lk-score b{display:block;font:400 28px/1 "Bebas Neue",sans-serif}.lk-score span{font-size:12px;color:var(--muted)}
@@ -569,11 +578,17 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div class="lk-wrap">
     <div class="lk-stage"><canvas id="lkcv" height="64"></canvas><div class="lk-banner" id="lkBanner"></div></div>
     <div class="lk-card">
-      <div class="lk-ends"><div class="lk-end" id="lkFrom"></div><div class="lk-mid"><b id="lkPar">Par 3</b><small id="lkYds"></small></div><div class="lk-end r" id="lkTo"></div></div>
+      <div class="lk-ends"><div class="lk-end" id="lkFrom"></div><div class="lk-mid"><b id="lkPar">Par 3</b><small id="lkYds"></small><small class="tapme" style="display:block;margin-top:4px">Tap a photo to see it big</small></div><div class="lk-end r" id="lkTo"></div></div>
       <div class="lk-score"><div><b id="lkStrokes">0</b><span>Strokes</span></div><div><b id="lkPen">0</b><span>Penalties</span></div><div><b id="lkVs">E</b><span id="lkVsL">To par</span></div></div>
     </div>
     <div class="lk-path" id="lkPath"></div>
     <div id="lkDone"></div>
+  </div>
+  <div class="lk-pic hidden" id="lkPic" role="dialog" aria-modal="true" aria-label="Actor photo">
+    <div class="lk-pic-card"><button class="lk-pic-x" id="lkPicX" aria-label="Close">&times;</button>
+      <div class="lk-pic-img" id="lkPicImg"></div>
+      <div class="lk-pic-txt"><small id="lkPicRole"></small><b id="lkPicName"></b><p id="lkPicKnown"></p></div>
+    </div>
   </div>
   <div class="dock" id="lkDock">
     <div class="prompt" id="lkPrompt"></div>
@@ -1873,24 +1888,28 @@ function lkBfs(src, maxD, minV) {
 let LKPOOL = null;
 function lkPool() {
   if (LKPOOL) return LKPOOL;
-  // real stars only: top-3 billing in at least 5 well-known movies
-  const star = new Uint16Array(DB.nA);
-  for (let m = 0; m < DB.nM; m++) { if (DB.mVotes[m] < 40000) continue; const c = DB.castOf(m); for (let k = 0; k < Math.min(3, c.length); k++) star[c[k]]++; }
-  const idx = []; for (let a = 0; a < DB.nA; a++) if (star[a] >= 5) idx.push(a);
-  idx.sort((x, y) => DB.aPop[y] - DB.aPop[x]);
-  return (LKPOOL = idx.slice(0, 600));
+  // Recognizable = famous for leading roles. Fame adds up every movie they were billed top 3 in (bigger hits count more),
+  // and they need at least 4 leading roles in movies with 100k+ IMDb votes. The top 320 of those are eligible.
+  const W = [1, 0.75, 0.55], fame = new Float64Array(DB.nA), hits = new Uint16Array(DB.nA);
+  for (let m = 0; m < DB.nM; m++) { const v = DB.mVotes[m]; if (v < 25000) continue; const c = DB.castOf(m); for (let k = 0; k < Math.min(3, c.length); k++) { fame[c[k]] += Math.pow(v, 0.85) * W[k]; if (v >= 100000) hits[c[k]]++; } }
+  const idx = []; for (let a = 0; a < DB.nA; a++) if (hits[a] >= 4) idx.push(a);
+  idx.sort((x, y) => fame[y] - fame[x]);
+  return (LKPOOL = idx.slice(0, 320));
 }
 const LKCACHE = {};
 // Each day's hole is the same for everyone: two well-known actors who never shared a movie. Par is the fewest movies.
 function lkPuzzle(n) {
   if (LKCACHE[n]) return LKCACHE[n];
-  const rnd = lkRng(n * 7919 + 1013), pool = lkPool(), inPool = new Uint8Array(DB.nA); pool.forEach(a => inPool[a] = 1);
-  const want = rnd() < 0.35 ? 2 : 3;
+  const rnd = lkRng(n * 7919 + 1013), pool = lkPool(), L = pool.length;
+  // The tee actor walks through a shuffled pool, so nobody tees off twice in ~10 months.
+  const ep = Math.floor(n / L), perm = pool.slice(), pr = lkRng(ep * 104729 + 77);
+  for (let i = L - 1; i > 0; i--) { const j = Math.floor(pr() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  const want = rnd() < 0.3 ? 3 : 2;
   // Par is the shortest route through well-known movies and their top-billed stars, so it's always findable.
   // A deep cut can beat it by one (a birdie). The two never shared a movie.
-  for (const target of [want, want === 3 ? 2 : 3, 4]) for (let t = 0; t < 40; t++) {
-    const a = pool[Math.floor(rnd() * pool.length)], B = lkBfs(a, target, 60000), F = lkBfs(a, Math.max(1, target - 2));
-    const cand = pool.filter(x => B.dist[x] === target && F.dist[x] < 0);
+  for (const target of [want, want === 3 ? 2 : 3, 4]) for (let t = 0; t < 6; t++) {
+    const a = perm[(n + t * 37) % L], B = lkBfs(a, target, 60000), F = lkBfs(a, 1);
+    const cand = pool.filter(x => x !== a && B.dist[x] === target && F.dist[x] < 0);
     if (!cand.length) continue;
     const b = cand[Math.floor(rnd() * cand.length)];
     const path = []; for (let x = b; x !== a; x = B.pa[x]) path.unshift(["m", B.pm[x]], ["a", x]); path.unshift(["a", a]);
@@ -1900,7 +1919,7 @@ function lkPuzzle(n) {
 }
 window.__lkPreview = n => { const P = lkPuzzle(n); return P && "par " + P.par + ": " + P.sol.map(it => it[0] === "a" ? DB.aName[it[1]] : "[" + DB.mTitle[it[1]] + "]").join(" > "); };   // for checking upcoming holes
 let LK = null;   // { P, st (saved), toB (distances to the target) }
-const lkSaved = n => store.get("links:" + n, null);
+const lkSaved = n => store.get("lk:" + n, null);
 function lkState(n) { return lkSaved(n) || { n, path: [["a", lkPuzzle(n).a]], strokes: 0, pen: 0, done: false, picked: false }; }
 function lkRemaining(item) {   // half-steps left to the pin from this point in the path
   const d = LK.toB.dist, far = LK.P.par + 3;
@@ -1919,8 +1938,8 @@ function lkCur() { return LK.st.path[LK.st.path.length - 1]; }
 function lkRender() {
   const P = LK.P, st = LK.st, cur = lkCur(), need = cur[0] === "a" ? "m" : "a";
   $("lkTtl").innerHTML = `Daily Links<small>Hole #${P.n} · Par ${P.par}</small>`;
-  $("lkFrom").innerHTML = `<small>Tee</small>${monoHTML(P.a)}<b>${esc(DB.aName[P.a])}</b>`;
-  $("lkTo").innerHTML = `<small>Pin</small>${monoHTML(P.b)}<b>${esc(DB.aName[P.b])}</b>`;
+  $("lkFrom").innerHTML = `<small>Tee</small><span data-zoom="${P.a}" data-role="Tee">${monoHTML(P.a)}</span><b data-zoom="${P.a}" data-role="Tee">${esc(DB.aName[P.a])}</b>`;
+  $("lkTo").innerHTML = `<small>Pin</small><span data-zoom="${P.b}" data-role="Pin">${monoHTML(P.b)}</span><b data-zoom="${P.b}" data-role="Pin">${esc(DB.aName[P.b])}</b>`;
   hydratePics($("links"));
   $("lkPar").textContent = "Par " + P.par;
   const rem = lkRemaining(cur) / 2;
@@ -1951,7 +1970,30 @@ function lkScorecard() {
     ${st.fb && st.fb.length ? `<div class="fbposted">Posted to your friend boards: ${st.fb.map(x => `<b>${esc(x.name)}</b> #${x.rank} of ${x.of}`).join(" · ")}</div>` : ""}
     <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">New hole tomorrow.</p></div>`;
 }
-function lkSave() { store.set("links:" + LK.st.n, LK.st); refreshLinksCard(); }
+// their three biggest leading roles
+function lkKnownFor(a) {
+  const f = Array.from(DB.filmsOf(a)).map((m, j) => [m, DB.posIn(a, j)]).filter(x => x[1] < 12).sort((x, y) => DB.mVotes[y[0]] / (1 + 0.15 * y[1]) - DB.mVotes[x[0]] / (1 + 0.15 * x[1])).slice(0, 3);
+  return f.map(x => DB.mTitle[x[0]] + (DB.mYear[x[0]] ? " (" + DB.mYear[x[0]] + ")" : "")).join(", ");
+}
+function lkZoom(a, role) {
+  const box = $("lkPicImg"), parts = DB.aName[a].split(/\s+/);
+  box.style.backgroundImage = ""; box.textContent = ((parts[0][0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  box.style.backgroundColor = `hsl(${hue(DB.aId[a])} 45% 38%)`;
+  $("lkPicRole").textContent = role; $("lkPicName").textContent = DB.aName[a];
+  const kf = lkKnownFor(a); $("lkPicKnown").textContent = kf ? "Known for " + kf : "";
+  $("lkPic").classList.remove("hidden");
+  picFor(imdbId("a", a), DB.aName[a]).then(p => {
+    if (!p || $("lkPicName").textContent !== DB.aName[a]) return;
+    const big = p.src.replace(/UX\d+_/, "UX900_"), img = new Image();
+    img.onload = () => { box.style.backgroundImage = `url("${big}")`; box.textContent = ""; };
+    img.onerror = () => { box.style.backgroundImage = `url("${p.src}")`; box.textContent = ""; };
+    img.src = big;
+  });
+}
+$("links").addEventListener("click", e => { const z = e.target.closest("[data-zoom]"); if (z) lkZoom(+z.dataset.zoom, z.dataset.role); });
+$("lkPic").addEventListener("click", e => { if (e.target.id === "lkPic" || e.target.id === "lkPicX") $("lkPic").classList.add("hidden"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("lkPic").classList.add("hidden"); });
+function lkSave() { store.set("lk:" + LK.st.n, LK.st); refreshLinksCard(); }
 function lkFinish(picked) {
   const st = LK.st; st.done = true; st.picked = !!picked; if (picked) st.pen += Math.max(0, LK.P.par + 4 - st.strokes - st.pen);
   lkSave(); lkRender();
@@ -2016,7 +2058,7 @@ $("lkPath").addEventListener("click", e => {
   lkSave(); lkRender(); lkScene.place(lkProgress(lkCur())); lkq.focus();
 });
 $("lkPick").onclick = () => { if (!LK || LK.st.done) return; if ($("lkPick").dataset.armed) { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; return lkFinish(true); } $("lkPick").dataset.armed = "1"; $("lkPick").textContent = "Tap again to pick up (par + 4)"; setTimeout(() => { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; }, 3000); };
-$("lkBack").onclick = () => { show("home"); refreshLinksCard(); refreshDailyCard(); };
+$("lkBack").onclick = () => { $("lkPic").classList.add("hidden"); show("home"); refreshLinksCard(); refreshDailyCard(); };
 $("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a missed putt: <b>one penalty stroke</b>.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
 $("lkDone").addEventListener("click", async e => {
   if (e.target.id === "lkShare") { const P = LK.P, st = LK.st, tot = st.strokes + st.pen; const ok = await copyPlain(`Marquee Daily Links #${P.n}\n${DB.aName[P.a]} to ${DB.aName[P.b]}\n${st.picked ? "Picked up" : lkName(tot - P.par)}: ${tot} stroke${tot === 1 ? "" : "s"} (par ${P.par})\n${location.origin}`); toast(ok ? "Result copied" : "Couldn't copy"); }
