@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="mq-build" content="6efd487239">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -370,6 +371,7 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .cx-won .route{margin-top:10px;background:#ffffff1a;border-radius:12px;padding:10px;text-align:left;font-size:14px}
 .cx-won .row{margin-top:12px}.cx-won .btn{background:#fff;color:#134e4a}.cx-won .btn.primary{background:#5eead4;color:#042f2e}
 .shake{animation:cxshake .35s}@keyframes cxshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.upbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;border:0;border-radius:99px;padding:10px 16px;background:#16110f;color:#fff;font:600 14px/1 inherit;font-family:inherit;box-shadow:0 6px 20px #0006;cursor:pointer}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -1816,7 +1818,24 @@ async function refreshLinkGame() {
   } catch (e) {}
 }
 // Every time the app comes back to the front: land on a tapped notification's game, or refresh what's on screen.
+// A Home Screen app keeps the old page in memory. When a new version is live, reload on the home screen,
+// or offer a one-tap update if you're in the middle of something.
+const MY_BUILD = (document.querySelector('meta[name="mq-build"]') || {}).content || "";
+let lastUpCheck = 0;
+async function checkUpdate(force) {
+  if (!MY_BUILD || MY_BUILD.startsWith("__") || (!force && Date.now() - lastUpCheck < 60000)) return; lastUpCheck = Date.now();
+  try {
+    const html = await (await fetch("/?build=" + Date.now(), { cache: "no-store" })).text();
+    const m = /<meta name="mq-build" content="([^"]+)"/.exec(html); if (!m || m[1] === MY_BUILD) return;
+    const onHome = !$("home").classList.contains("hidden") && !document.querySelector(".sheet:not(.hidden)") && !(document.activeElement && document.activeElement.matches("input,textarea"));
+    if (onHome) return location.reload();
+    if (!$("upbar")) { const b = document.createElement("button"); b.id = "upbar"; b.className = "upbar"; b.textContent = "New version ready. Tap to update."; b.onclick = () => location.reload(); document.body.appendChild(b); }
+  } catch (e) {}
+}
+setInterval(() => { if (!document.hidden) checkUpdate(); }, 600000);
+setTimeout(() => checkUpdate(true), 8000);
 async function onResume() {
+  checkUpdate();
   if (document.hidden || !DB) return;
   if (G.lastResume && Date.now() - G.lastResume < 800) return; G.lastResume = Date.now();
   if (await takeParkedOpen()) return;
