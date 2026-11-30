@@ -284,6 +284,8 @@ export class Store extends DurableObject {
     if (pushed) { g.nudge = { v: g.v, at: now, by: seat }; await this.kv.put("game:" + gid, g); }
     return { ok: true, pushed, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, next: pushed ? now + wait : 0 };
   }
+  async handoffPut(key, hash) { await this.kv.put(key, { hash, at: Date.now() }); return { ok: true }; }
+  async handoffTake(key) { const h = await this.kv.get(key); if (!h) return {}; await this.kv.delete(key); return Date.now() - h.at < 600000 ? { hash: h.hash } : {}; }
   async avatar(u) { return await this.kv.get("av:" + String(u || "").toLowerCase()); }
   async addGameToUser(u, gid) {
     const user = await this.kv.get("user:" + u); if (!user) return;
@@ -443,6 +445,15 @@ export default {
       if (p === "/api/vapid") return json({ key: (await st.vapid()).pub });
       if (p === "/api/push/register" && req.method === "POST") { const b = await body(req); return json(await st.register(b.sub, me)); }
       if (p === "/api/push/test" && req.method === "POST") { const b = await body(req); if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json({ pushed: await st.notify(b.ep, { title: "Marquee alerts are on", body: "This is what you'll get when it's your move. Tap it to jump into the game." }, "/") }); }
+      // Safari -> Home Screen app handoff: iPhone links always open in Safari, so Safari parks the game here and the
+      // app (same phone: same network address and iOS version) picks it up when it opens. Expires after 10 minutes.
+      if (p === "/api/handoff") {
+        const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "local";
+        const dev = ((req.headers.get("user-agent") || "").match(/\((?:iPhone|iPad|iPod)[^)]*\)/) || ["other"])[0];
+        const key = "ho:" + await sha(ip + "|" + dev);
+        if (req.method === "POST") { const b = await body(req); if (!/^#(g-|2-|m1-|fb-)[A-Za-z0-9-]{2,400}$/.test(b.hash || "")) return bad("bad link"); return json(await st.handoffPut(key, b.hash)); }
+        return json(await st.handoffTake(key));
+      }
       if (p === "/api/inbox") { const ep = url.searchParams.get("ep") || ""; return json(await st.inbox(ep) || {}); }
 
       if (p === "/api/doc" && req.method === "POST") {

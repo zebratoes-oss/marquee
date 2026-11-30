@@ -563,6 +563,22 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="cropSave">Save photo</button></div>
 </div></div></div>
 
+<div class="sheet hidden" id="handoffSheet"><div><div class="wrap">
+  <div id="hoAsk">
+    <h2 style="font-size:34px">Play in the Marquee app?</h2>
+    <p class="fine" style="font-size:15px">iPhones open links in Safari. If Marquee is on your Home Screen, play there instead so you're signed in and get turn alerts.</p>
+    <button class="btn primary" id="hoGo" style="width:100%;min-height:54px;font-size:17px;margin-top:8px">Open in the app</button>
+    <button class="btn" id="hoStay" style="width:100%;margin-top:8px">Play here in Safari</button>
+    <p class="fine" style="display:flex;justify-content:space-between;gap:10px;margin:12px 0 0"><button class="link" id="hoNoApp" style="min-height:0;padding:0">I don't have the app yet</button><button class="link" id="hoNever" style="min-height:0;padding:0">Don't ask again</button></p>
+  </div>
+  <div id="hoDone" class="hidden" style="text-align:center">
+    <h2 style="font-size:34px">Now open Marquee</h2>
+    <p class="fine" style="font-size:15px">Swipe home and tap the <b>Marquee</b> icon. This game will open by itself (for the next 10 minutes).</p>
+    <div style="font-size:54px;margin:8px 0">🎬</div>
+    <button class="btn" data-close style="width:100%">Close</button>
+  </div>
+</div></div></div>
+
 <div class="sheet hidden" id="photoSheet"><div><div class="wrap" style="text-align:center">
   <h2 id="phName" style="font-size:34px;margin-top:4px"></h2>
   <div class="phbox" id="phBox"></div>
@@ -678,7 +694,7 @@ async function boot() {
     setTimeout(() => { DB.search("a", "aa"); DB.search("a", "zqxw zqxw"); DB.search("m", "zqxw zqxw"); }, 50); // warm both search indexes
   } catch (e) { $("lmsg").textContent = "Couldn't load the cast list. Reload to try again."; return; }
   $("loading").classList.add("hidden");
-  renderHome(); renderMyGames(); paintAlerts(); loadMe();
+  renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff();
   if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 900); }
   refreshDailyCard();
   route();
@@ -1210,9 +1226,34 @@ function botMove() {
 }
 
 /* ---------------- link mode */
+// Asks before anything else on the page; resolves "app" (handed off, stop here) or "stay" (carry on in Safari).
+function offerHandoff(h) {
+  if (!isIOS || standalone() || G.hoShown || store.get("noHandoff", false) || !/^(g-|2-|m1-|fb-)/.test(h)) return Promise.resolve("stay");
+  G.hoShown = true; G.hoHash = "#" + h;
+  $("hoAsk").classList.remove("hidden"); $("hoDone").classList.add("hidden");
+  document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden"));
+  sheet("handoffSheet", true);
+  return new Promise(res => { G.hoDone = res; });
+}
+const hoResolve = v => { const f = G.hoDone; G.hoDone = null; if (f) f(v); };
+$("hoGo").onclick = async () => {
+  try { const r = await fetch("/api/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hash: G.hoHash }) }); if (!r.ok) throw 0; }
+  catch (e) { return toast("Couldn't hand it off. Copy the link and paste it into the app instead."); }
+  $("hoAsk").classList.add("hidden"); $("hoDone").classList.remove("hidden"); hoResolve("app");
+};
+$("hoStay").onclick = () => { sheet("handoffSheet", false); hoResolve("stay"); if (!acct()) toast("Tip: log in here with your account to play as yourself."); };
+$("hoNoApp").onclick = () => { sheet("handoffSheet", false); hoResolve("stay"); setTimeout(openGuide, 600); };
+$("hoNever").onclick = () => { store.set("noHandoff", true); sheet("handoffSheet", false); hoResolve("stay"); toast("Got it. Game links will just open here."); };
+// In the Home Screen app: pick up a game that Safari handed off
+async function takeHandoff() {
+  if (!standalone()) return;
+  try { const j = await (await fetch("/api/handoff", { cache: "no-store" })).json(); if (j.hash) { document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden")); if (location.hash === j.hash) route(); else location.hash = j.hash; toast("Opened the game from Safari"); } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) takeHandoff(); });
 async function route() {
   if (!DB) return;
   const h = location.hash.slice(1);
+  if (await offerHandoff(h) === "app") return;
   if (/^fb-[A-Z0-9]{5}$/.test(h)) { history.replaceState(null, "", location.pathname); show("home"); const c = h.slice(3); if (fboards().some(b => b.code === c)) { fbSel = c; paintFbChips(); $("fbHome").scrollIntoView(); toast("You're already on this board"); } else openFb("join", c); return; }
   if (!h.startsWith("m1-") && !h.startsWith("2-") && !h.startsWith("g-")) return;
   try {
