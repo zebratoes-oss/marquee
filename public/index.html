@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="6efd487239">
+<meta name="mq-build" content="c111a3350b">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -539,7 +539,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <span class="dc-bulbs"></span>
         <span class="dc-row"><span class="dc-kicker">Today's feature</span><span class="dc-tag" id="dailyTag">New</span></span>
         <b id="dailyTitle">Daily Marquee</b>
-        <span class="dc-sub" id="dailySub">A new famous actor or movie every day. Rarer answers score more.</span>
+        <span class="dc-sub" id="dailySub">A well-known actor or movie every day. Points for every turn you last, plus a bonus for rare answers.</span>
         <span class="playpill" id="dailyPill">Play</span>
       </button>
       <button class="linkscard" id="linksCard">
@@ -918,7 +918,7 @@ function photoUrl(a) {
 }
 function stubHTML(item, by) {
   const kind = item[0], idx = Marquee.itemIdx(DB, item);
-  const dd = G.s && G.s.daily && by === 0 ? G.s.dp.find(x => x.k === item) : null, badge = dd ? " " + tierBadge(dd.t, dd.p) : "";
+  const dd = G.s && G.s.daily && by === 0 ? G.s.dp.find(x => x.k === item) : null, badge = dd ? " " + tierBadge(dd.t, dd.r != null ? dd.r : dd.p) : "";
   if (idx == null) return `<div class="stub"><div></div><div class="t">Unknown title</div></div>`;
   const who = by != null && G.s ? `<span class="s"> · ${esc(G.s.p[by])}</span>` : "";
   if (kind === "m") return `<div class="stub m">${posterHTML(idx)}<div><div class="t">${esc(DB.mTitle[idx])}${badge}</div><div class="s">${DB.mYear[idx] || ""}${DB.mRating[idx] ? " · ★ " + DB.mRating[idx].toFixed(1) : ""}${who}</div></div><a href="${DB.imdbUrl("m", idx)}" target="_blank" rel="noopener">IMDb</a></div>`;
@@ -1473,7 +1473,9 @@ function choose(idx) {
     if (fixNote) setTimeout(() => toast(fixNote), r.rarity ? 1800 : 0);
     if (r.rarity) {
       const before = Marquee.eraFor(Marquee.dailyScore(G.s)), after = Marquee.eraFor(Marquee.dailyScore(r.state));
-      toast(after > before ? `+${r.rarity.pts} ${r.rarity.name} · Welcome to ${/^The /.test(Marquee.ERAS[after].name) ? "" : "the "}${Marquee.ERAS[after].name}!` : `+${r.rarity.pts} ${r.rarity.name}` + (r.rarity.tier ? ` · rarer than ${Math.round(r.rarity.cum * 100)}% of answers` : " · the obvious pick"));
+      const gain = r.rarity.turn ? `+${r.rarity.turn} turn` + (r.rarity.bonus ? ` +${r.rarity.bonus} ${r.rarity.name}` : ` · ${r.rarity.name}`) : `+${r.rarity.pts} ${r.rarity.name}`;
+      if (r.state.fin) setTimeout(() => toast(`+${r.state.fin} for lasting all ${Marquee.DAILY_TURNS} turns`), 2200);
+      toast(after > before ? `${gain} · Welcome to ${/^The /.test(Marquee.ERAS[after].name) ? "" : "the "}${Marquee.ERAS[after].name}!` : gain + (r.rarity.tier ? ` · rarer than ${Math.round(r.rarity.cum * 100)}% of answers` : " · the obvious pick"));
     }
     commit(r.state); return;
   }
@@ -2877,7 +2879,7 @@ async function initLive() {
 }
 /* ---------------- Daily */
 const TIER_COLORS = ["#7d7d7d", "#b8901c", "#2f8f55", "#2f6fd9", "#7b3fe4", "#d0263c"];
-const ERA_MAX = 760;
+const ERA_MAX = 860;
 const todayN = () => Marquee.dailyNumber(new Date());
 const seedFor = n => DAILY && DAILY.seeds[n - 1];
 const seedLabel = k => { if (!k) return ""; const i = Marquee.itemIdx(DB, k); return i == null ? "" : k[0] === "a" ? DB.aName[i] : DB.mTitle[i] + (DB.mYear[i] ? " (" + DB.mYear[i] + ")" : ""); };
@@ -3061,7 +3063,7 @@ function animateWalker(s) { pxAttach(Marquee.dailyScore(s), s.daily ? s.daily.n 
 function shareText(s) {
   const sq = s.dp.map(d => Marquee.TIERS[d.t].sq).join("") + "⬛".repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length));
   const score = Marquee.dailyScore(s);
-  return `Marquee Daily #${s.daily.n}\n${seedLabel(s.daily.seed)}\n${sq} ${score} pts\n${Marquee.ERAS[Marquee.eraFor(score)].name}`;
+  return `Marquee Daily #${s.daily.n}\n${seedLabel(s.daily.seed)}\n${sq} ${score} pts${s.daily.v === 2 ? ` (${s.dp.length}/${Marquee.DAILY_TURNS} turns)` : ""}\n${Marquee.ERAS[Marquee.eraFor(score)].name}`;
 }
 function dailyResultHTML(s) {
   const score = Marquee.dailyScore(s), era = Marquee.ERAS[Marquee.eraFor(score)];
@@ -3070,9 +3072,10 @@ function dailyResultHTML(s) {
   const today = s.daily.n === todayN(), posted = store.get("posted:daily-" + s.daily.n, null);
   return `<div class="note end" id="scoreCard"><div class="fine">Daily #${s.daily.n} · ${esc(seedLabel(s.daily.seed))}</div>
     <h3 class="bebas" style="font-size:40px;margin:2px 0">${score} pts</h3>
+    ${s.daily.v === 2 ? `<div class="fine">${s.dp.length} turn${s.dp.length === 1 ? "" : "s"} × ${Marquee.TURN_PTS} = ${s.dp.length * Marquee.TURN_PTS} · rarity +${s.dp.reduce((t, d) => t + (d.r || 0), 0)}${s.fin ? ` · all ${Marquee.DAILY_TURNS} turns +${s.fin}` : ""}</div>` : ""}
     <div class="fine">${s.lr && s.lr.why === "wrap" ? "That's a wrap: all 10 turns." : `Run ended after ${s.dp.length} turn${s.dp.length === 1 ? "" : "s"}.`} You reached <b style="color:${era.color}">${esc(era.name)}</b>.</div>
     <div class="squares" style="margin:8px 0">${s.dp.map(d => `<i class="sqt" style="background:${TIER_COLORS[d.t]}"></i>`).join("")}${'<i class="sqt empty"></i>'.repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length))}</div>
-    ${best && bi != null ? `<div class="fine">Rarest pick: <b>${esc(DB.label(best.k[0], bi))}</b> ${tierBadge(best.t, best.p)}</div>` : ""}
+    ${best && bi != null ? `<div class="fine">Rarest pick: <b>${esc(DB.label(best.k[0], bi))}</b> ${tierBadge(best.t, best.r != null ? best.r : best.p)}</div>` : ""}
     <div class="row" style="margin-top:10px"><button class="btn" id="shareDaily">Copy result</button></div>
     ${today && dbx && score > 0 && !posted ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
     ${typeof fbPostedHTML === "function" ? fbPostedHTML() : ""}
@@ -3085,18 +3088,18 @@ function refreshDailyCard() {
   $("dailyTitle").textContent = "Daily Marquee #" + n;
   if (s && s.st === "over") { const sc = Marquee.dailyScore(s); $("dailyTag").textContent = sc + " pts"; $("dailySub").textContent = `Done: ${Marquee.ERAS[Marquee.eraFor(sc)].name}. New one tomorrow, or play the archive.`; }
   else if (s) { $("dailyTag").textContent = "Resume"; $("dailySub").textContent = `In progress · turn ${s.dp.length + 1} of ${Marquee.DAILY_TURNS}.`; }
-  else { $("dailyTag").textContent = "New"; $("dailySub").textContent = "A new famous actor or movie every day. Rarer answers score more."; }
+  else { $("dailyTag").textContent = "New"; $("dailySub").textContent = n >= Marquee.SCORE_V2_FROM ? `A well-known actor or movie every day. ${Marquee.TURN_PTS} points for every turn you last, plus a bonus for rare answers.` : "A new famous actor or movie every day. Rarer answers score more."; }
 }
 function openDaily() {
   if (!DAILY) { toast("Daily schedule unavailable"); return; }
   const n = todayN(), s = savedDay(n), seedKind = (seedFor(n) || "a")[0] === "a" ? "actor" : "movie";
   $("dsDate").textContent = dayLabel(n);
   $("dsTitle").textContent = "Daily #" + n;
-  $("dsTiers").innerHTML = Marquee.TIERS.map((t, i) => `<div><i class="sqt" style="background:${TIER_COLORS[i]}"></i><span><b>${esc(t.name)}</b> <small>${["the answer most people give", "a popular pick", "solid and less obvious", "a real fan's answer", "serious film knowledge", "almost nobody says this"][i]}</small></span><b>${t.pts}</b></div>`).join("");
+  $("dsTiers").innerHTML = Marquee.TIERS.map((t, i) => `<div><i class="sqt" style="background:${TIER_COLORS[i]}"></i><span><b>${esc(t.name)}</b> <small>${["the answer most people give", "a popular pick", "solid and less obvious", "a real fan's answer", "serious film knowledge", "almost nobody says this"][i]}</small></span><b>${n >= Marquee.SCORE_V2_FROM ? "+" + t.bonus : t.pts}</b></div>`).join("");
   if (s && s.st === "over") {
     $("dsBody").innerHTML = `<div class="note"><div class="fine">${esc(seedLabel(s.daily.seed))}</div><div class="bebas" style="font-size:34px">${Marquee.dailyScore(s)} pts · ${esc(Marquee.ERAS[Marquee.eraFor(Marquee.dailyScore(s))].name)}</div><div class="squares">${s.dp.map(d => `<i class="sqt" style="background:${TIER_COLORS[d.t]};width:14px;height:14px;border-width:1.5px"></i>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn" data-day="${n}">View game</button><button class="btn" id="dsShare">Copy result</button></div><p class="fine" style="margin-bottom:0">Daily #${n + 1} unlocks at midnight.</p></div>`;
   } else {
-    $("dsBody").innerHTML = `<p>Today's starting point is a well-known <b>${seedKind}</b>. Ten turns, 30 seconds each, one life. Go for rare answers, but don't get stuck.</p><div class="row"><button class="btn primary" data-day="${n}">${s ? "Resume" : "Play Daily #" + n}</button></div>`;
+    $("dsBody").innerHTML = `<p>Today's starting point is a well-known <b>${seedKind}</b>. Ten turns, 30 seconds each, one life.${n >= Marquee.SCORE_V2_FROM ? ` Every answer that keeps it going is worth <b>${Marquee.TURN_PTS}</b>, the rarity bonus above goes on top, and lasting all ${Marquee.DAILY_TURNS} turns adds <b>${Marquee.WRAP_PTS}</b>. A rare answer only pays if you can keep the chain alive after it.` : " Go for rare answers, but don't get stuck."}</p><div class="row"><button class="btn primary" data-day="${n}">${s ? "Resume" : "Play Daily #" + n}</button></div>`;
   }
   const rows = [];
   for (let k = n - 1; k >= 1; k--) {

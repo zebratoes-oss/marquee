@@ -299,11 +299,17 @@
       return { state: endRound(db, s, s.cg.by, "challenge-answered", { by: s.cg.by, on: s.cg.on }), ok: true };
     }
     let rar = null;
-    if (s.daily && s.tn === 0) { rar = rarity(db, s, idx); s.dp.push({ k: r.key, t: rar.tier, p: rar.pts }); }
+    if (s.daily && s.tn === 0) {
+      rar = rarity(db, s, idx);
+      if (s.daily.v === 2) {   // points for keeping the run going, plus a rarity bonus on top
+        const bonus = TIERS[rar.tier].bonus; rar.turn = TURN_PTS; rar.bonus = bonus; rar.pts = TURN_PTS + bonus;
+        s.dp.push({ k: r.key, t: rar.tier, p: rar.pts, b: TURN_PTS, r: bonus });
+      } else s.dp.push({ k: r.key, t: rar.tier, p: rar.pts });
+    }
     s.ch.push(r.key); s.cb.push(s.tn); s.sk = 0; countMove(s); useFranchise(db, s, r.key);
     if (s.daily && s.dp.length >= DAILY_TURNS) {
       s.lr = { loser: null, why: "wrap", ch: s.ch.slice(), cb: s.cb.slice(), rd: s.rd, fu: Object.assign({}, s.fu) };
-      s.st = "over"; s.win = 0;
+      s.st = "over"; s.win = 0; if (s.daily.v === 2) s.fin = WRAP_PTS;
       return { state: s, ok: true, rarity: rar };
     }
     s.tn = nextAlive(s, s.tn);
@@ -360,12 +366,12 @@
      from where the middle of your slice falls in that ranking, so tiers are quantiles of what players would say:
      "Blockbuster" ~ the answers the first 35% of players give, "Lost Reel" ~ the rarest 1.5%. */
   const TIERS = [
-    { name: "Blockbuster", pts: 10, upTo: 0.35, sq: "⬜" },
-    { name: "Crowd-Pleaser", pts: 20, upTo: 0.60, sq: "🟨" },
-    { name: "Sleeper Hit", pts: 35, upTo: 0.80, sq: "🟩" },
-    { name: "Cult Classic", pts: 55, upTo: 0.93, sq: "🟦" },
-    { name: "Deep Cut", pts: 80, upTo: 0.985, sq: "🟪" },
-    { name: "Lost Reel", pts: 100, upTo: Infinity, sq: "🟥" },
+    { name: "Blockbuster", pts: 10, bonus: 0, upTo: 0.35, sq: "⬜" },
+    { name: "Crowd-Pleaser", pts: 20, bonus: 10, upTo: 0.60, sq: "🟨" },
+    { name: "Sleeper Hit", pts: 35, bonus: 25, upTo: 0.80, sq: "🟩" },
+    { name: "Cult Classic", pts: 55, bonus: 45, upTo: 0.93, sq: "🟦" },
+    { name: "Deep Cut", pts: 80, bonus: 70, upTo: 0.985, sq: "🟪" },
+    { name: "Lost Reel", pts: 100, bonus: 100, upTo: Infinity, sq: "🟥" },
   ];
   const rcache = new WeakMap();
   function rstate(db) {
@@ -417,17 +423,20 @@
      data/daily.json, so past days never change. Daily #1 = DAILY_START. */
   const DAILY_START = [2026, 10, 23];   // 23 Nov 2026 (months are 0-based)
   const DAILY_TURNS = 10;
+  // From Daily #9: every answer that keeps the run going is worth TURN_PTS, the rarity tier adds a bonus on top,
+  // and surviving all 10 turns adds WRAP_PTS. Earlier dailies keep their rarity-only scores.
+  const SCORE_V2_FROM = 9, TURN_PTS = 30, WRAP_PTS = 50;
   const ERAS = [
     { name: "Silent Era", years: "1910s–20s", at: 0, color: "#8b6f4e" },
-    { name: "The Talkies", years: "1927–30s", at: 30, color: "#6f6a64" },
-    { name: "Golden Age", years: "1930s–40s", at: 70, color: "#c49a2c" },
-    { name: "Technicolor", years: "1950s", at: 120, color: "#d0453c" },
-    { name: "New Hollywood", years: "1960s–70s", at: 180, color: "#d9782b" },
-    { name: "Blockbuster Era", years: "1980s", at: 250, color: "#e0397a" },
-    { name: "Indie Boom", years: "1990s", at: 330, color: "#2f9c8a" },
-    { name: "Franchise Era", years: "2000s–10s", at: 420, color: "#3a5bd9" },
-    { name: "Streaming Age", years: "2020s", at: 530, color: "#7b3fe4" },
-    { name: "Walk of Fame", years: "Legend", at: 660, color: "#e8b923" },
+    { name: "The Talkies", years: "1927–30s", at: 60, color: "#6f6a64" },
+    { name: "Golden Age", years: "1930s–40s", at: 120, color: "#c49a2c" },
+    { name: "Technicolor", years: "1950s", at: 180, color: "#d0453c" },
+    { name: "New Hollywood", years: "1960s–70s", at: 240, color: "#d9782b" },
+    { name: "Blockbuster Era", years: "1980s", at: 300, color: "#e0397a" },
+    { name: "Indie Boom", years: "1990s", at: 380, color: "#2f9c8a" },
+    { name: "Franchise Era", years: "2000s–10s", at: 470, color: "#3a5bd9" },
+    { name: "Streaming Age", years: "2020s", at: 580, color: "#7b3fe4" },
+    { name: "Walk of Fame", years: "Legend", at: 720, color: "#e8b923" },
   ];
   function dailyNumber(date) {
     const d = date || new Date();
@@ -437,13 +446,13 @@
   function dailyDate(n) { return new Date(Date.UTC(DAILY_START[0], DAILY_START[1], DAILY_START[2]) + (n - 1) * 86400000); }
   function newDaily(db, n, seedKey, name) {
     const s = newGame([name || "You", "The Usher"], { bot: { i: 1, lv: "rally" }, timer: 30, rally: true });
-    s.daily = { n, seed: seedKey }; s.dp = [];
+    s.daily = { n, seed: seedKey, v: n >= SCORE_V2_FROM ? 2 : 1 }; s.dp = [];
     s.ch = [seedKey]; s.cb = [1]; s.tn = 0;
     useFranchise(db, s, seedKey);
     return s;
   }
   function eraFor(score) { let i = 0; for (let k = 0; k < ERAS.length; k++) if (score >= ERAS[k].at) i = k; return i; }
-  const dailyScore = s => (s.dp || []).reduce((t, d) => t + d.p, 0);
+  const dailyScore = s => (s.dp || []).reduce((t, d) => t + d.p, 0) + (s.fin || 0);
 
   /* ------------------------------------------------------------ bot personas
      Each persona knows a slice of film history. A film is "known" by the first tier whose test matches it:
@@ -684,7 +693,8 @@
       const pool = openerPool(db, p).filter(a => !(s.ru && s.ru.includes("a" + db.aId[a])));
       return pool.length ? { act: "play", idx: pool[Math.floor(rnd() * pool.length)] } : { act: "concede" };
     }
-    const known = botOptions(db, s, id).filter(x => rnd() < recallChance(db, s, p, x));
+    // In the Daily the Usher is a feeder: it knows everything and never misses, so how hard it gets is up to you.
+    const known = s.daily ? (options(db, s) || []) : botOptions(db, s, id).filter(x => rnd() < recallChance(db, s, p, x));
     if (known.length) return { act: "play", idx: pick(db, s, p, known, rnd) };
     if (s.sk < MAX_STRIKES - 1 && rnd() < p.err) { const w = wrongGuess(db, s, rnd); if (w != null) return { act: "wrong", idx: w }; }
     if (s.st === "chal" || s.rally) return { act: "concede" };
@@ -715,6 +725,18 @@
       const easy = nxt.filter(y => kind === "m" ? db.mVotes[x] >= bar && db.inMovie(y, x) < 5 : db.mVotes[y] >= bar && db.inMovie(x, y) < 5).length;
       return [easy + rnd() * 1.5, x];
     });
+    if (s.daily) {
+      // Daily: always hand the player the most playable link, so they decide how rare to go. Easy = a big movie
+      // with this actor near the top of the billing (the same obscurity scale the bots use).
+      const sc = ranked.slice(0, 60).map(x => {
+        const key = kind + (kind === "m" ? db.mId[x] : db.aId[x]);
+        const fu = Object.assign({}, s.fu || {}); if (kind === "m" && db.mFr[x]) fu[db.mFr[x]] = key;
+        const nxt = options(db, { ch: s.ch.concat([key]), fu, ru: s.ru }) || [];
+        const easy = nxt.filter(y => (kind === "m" ? linkObs(db, y, x) : linkObs(db, x, y)) < 1.5).length;
+        return [Math.min(easy, 12) + rnd() * 1.5, x];
+      }).sort((u, v) => v[0] - u[0]);
+      return sc[0][1];
+    }
     if (s.rally) {
       // Rally: starts as a friendly feeder (hands you the most playable link) and turns into a trapper as your score climbs
       const turns = (s.mv && s.mv[0]) || 0, trap = s.daily ? Math.min(0.35, Math.max(0, (turns - 4) * 0.06)) : Math.min(0.9, Math.max(0, (turns - 10) * 0.03));
@@ -778,7 +800,7 @@
     return s;
   }
 
-  root.Marquee = { TIERS, ERAS, DAILY_TURNS, rarity, salience, dailyNumber, dailyDate, newDaily, eraFor, dailyScore, LETTERS, MAX_LETTERS, LIFE_WORDS, lives, lifeWord, MAX_STRIKES, PERSONAS, persona, line, knowledge, resetKnowledge, GENRES, TAGS, norm, buildDB, newGame, needKind, options,
+  root.Marquee = { TIERS, ERAS, DAILY_TURNS, TURN_PTS, WRAP_PTS, SCORE_V2_FROM, rarity, salience, dailyNumber, dailyDate, newDaily, eraFor, dailyScore, LETTERS, MAX_LETTERS, LIFE_WORDS, lives, lifeWord, MAX_STRIKES, PERSONAS, persona, line, knowledge, resetKnowledge, GENRES, TAGS, norm, buildDB, newGame, needKind, options,
     rankOptions, check, play, strike, challenge, concede, timeout, missed, botTurn, botOptions, itemIdx,
     nextAlive, encode, decode, toB62, fromB62 };
 })(typeof window !== "undefined" ? window : globalThis);
