@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="86e88be038">
+<meta name="mq-build" content="26a6052de2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -372,6 +372,9 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .cx-won .row{margin-top:12px}.cx-won .btn{background:#fff;color:#134e4a}.cx-won .btn.primary{background:#5eead4;color:#042f2e}
 .shake{animation:cxshake .35s}@keyframes cxshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .upbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;border:0;border-radius:99px;padding:10px 16px;background:#16110f;color:#fff;font:600 14px/1 inherit;font-family:inherit;box-shadow:0 6px 20px #0006;cursor:pointer}
+.dc-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.archpill{display:inline-block;border:2px solid currentColor;border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;opacity:.9;cursor:pointer}
+.lk-arch{color:#d8ffb8}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -540,14 +543,14 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <span class="dc-row"><span class="dc-kicker">Today's feature</span><span class="dc-tag" id="dailyTag">New</span></span>
         <b id="dailyTitle">Daily Marquee</b>
         <span class="dc-sub" id="dailySub">A well-known actor or movie every day. Points for every turn you last, plus a bonus for rare answers.</span>
-        <span class="playpill" id="dailyPill">Play</span>
+        <span class="dc-pills"><span class="playpill" id="dailyPill">Play</span><span class="archpill" data-arch="daily" role="button" tabindex="0">Past days</span></span>
       </button>
       <button class="linkscard" id="linksCard">
         <canvas class="lk-mini" id="lkMini" width="120" height="30" aria-hidden="true"></canvas>
         <span class="dc-row"><span class="dc-kicker" style="color:#d8ffb8">Today's round</span><span class="dc-tag lk-tag" id="linksTag">New</span></span>
         <b id="linksTitle">Daily Links</b>
         <span class="dc-sub" id="linksSub">Connect two actors in as few movies as you can. Every movie is a stroke.</span>
-        <span class="playpill lk-pill" id="linksPill">Tee off</span>
+        <span class="dc-pills"><span class="playpill lk-pill" id="linksPill">Tee off</span><span class="archpill lk-arch" data-arch="links" role="button" tabindex="0">Past holes</span></span>
       </button>
       <div class="menu-h" style="display:flex;justify-content:space-between;align-items:end">Play friends<button class="link" id="friendsLink" style="min-height:0;padding:0 2px;font:600 14px Inter,sans-serif;letter-spacing:0">Friends</button></div>
       <div class="tiles2">
@@ -826,13 +829,21 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <p class="fine" id="dsDate" style="margin:0"></p>
   <h2 style="font-size:44px" id="dsTitle">Daily</h2>
   <div id="dsBody"></div>
-  <details class="rules" id="dsHow"><summary>How rarity scoring works</summary>
+  <h3 style="margin:16px 0 6px" id="dsArchH">Archive</h3>
+  <p class="fine" style="margin:0 0 8px">Replay any past day. Archive games don't go on the leaderboard.</p>
+  <div class="rooms" id="dsArchive"></div>
+  <details class="rules" id="dsHow" style="margin-top:14px"><summary>How rarity scoring works</summary>
     <p>Each day everyone starts from the same famous actor or movie, then keeps a chain going with the Usher for up to <b>10 turns</b> (30 seconds each, one life). Every valid link you name scores by how rare it is.</p>
     <div class="tiers" id="dsTiers"></div>
     <p class="fine">Rarity is worked out from IMDb data for the exact prompt you faced. Every valid answer gets a likelihood: for movies, how many people have seen it (IMDb votes) and whether the actor was a lead in it; for actors, how famous they are overall and how central their role was. Answers are ranked by that likelihood, and your tier is where your answer falls: Blockbuster is what the first ~35% of players would say, Lost Reel is the rarest ~1.5%. Your points walk your character through the eras of Hollywood.</p>
   </details>
-  <h3 style="margin:16px 0 6px">Archive</h3>
-  <div class="rooms" id="dsArchive"></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Close</button></div>
+</div></div></div>
+
+<div class="sheet hidden" id="lkArchSheet"><div><div class="wrap">
+  <h2 style="font-size:40px">Past holes</h2>
+  <p class="fine" style="margin:0 0 10px">Play any earlier Daily Links hole. Archive rounds don't go on the leaderboard.</p>
+  <div class="rooms" id="lkArchList"></div>
   <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Close</button></div>
 </div></div></div>
 
@@ -2000,9 +2011,9 @@ function lkRemaining(item) {   // half-steps left to the pin from this point in 
   let best = 99; for (const a of DB.castOf(item[1])) { const x = d[a]; if (x >= 0 && x < best) best = x; } return 2 * (best === 99 ? far : best) + 1;
 }
 const lkProgress = item => Math.max(0, Math.min(1, 1 - lkRemaining(item) / (2 * LK.P.par)));
-function openLinks() {
+function openLinks(day) {
   if (!DB) return;
-  const n = todayN(), P = lkPuzzle(n); if (!P) return toast("Couldn't set up today's hole.");
+  const n = typeof day === "number" ? day : todayN(), P = lkPuzzle(n); if (!P) return toast("Couldn't set up that hole.");
   LK = { P, st: lkState(n), toB: lkBfs(P.b, 9) };
   show("links"); scrollTo(0, 0); lkRender(); lkScene.attach(); lkScene.restore(LK.st);
   if (!LK.st.done && !store.get("lkRulesSeen", false)) { store.set("lkRulesSeen", true); setTimeout(() => $("lkRules").click(), 400); }
@@ -2010,7 +2021,7 @@ function openLinks() {
 function lkCur() { return LK.st.path[LK.st.path.length - 1]; }
 function lkRender() {
   const P = LK.P, st = LK.st, cur = lkCur(), need = cur[0] === "a" ? "m" : "a";
-  $("lkTtl").innerHTML = `Daily Links<small>Hole #${P.n} · Par ${P.par}</small>`;
+  $("lkTtl").innerHTML = `Daily Links<small>Hole #${P.n}${P.n === todayN() ? "" : " (archive)"} · Par ${P.par}</small>`;
   $("lkFrom").innerHTML = `<small>Tee</small><span data-zoom="${P.a}" data-role="Tee">${monoHTML(P.a)}</span><b data-zoom="${P.a}" data-role="Tee">${esc(DB.aName[P.a])}</b>`;
   $("lkTo").innerHTML = `<small>Pin</small><span data-zoom="${P.b}" data-role="Pin">${monoHTML(P.b)}</span><b data-zoom="${P.b}" data-role="Pin">${esc(DB.aName[P.b])}</b>`;
   hydratePics($("links"));
@@ -2032,16 +2043,17 @@ function lkRender() {
   if (st.done) loadBoard("links-" + P.n, $("lkBoard"), null);
 }
 function lkScorecard() {
-  const P = LK.P, st = LK.st, tot = st.strokes + st.pen, dv = tot - P.par, posted = store.get("posted:links-" + P.n, null);
+  const P = LK.P, st = LK.st, tot = st.strokes + st.pen, dv = tot - P.par, posted = store.get("posted:links-" + P.n, null), today = P.n === todayN();
   const sol = P.sol.map(it => esc(it[0] === "a" ? DB.aName[it[1]] : DB.mTitle[it[1]])).join(" › ");
   return `<div class="lk-sc"><div class="fine">Hole #${P.n} · Par ${P.par}</div><h3>${st.picked ? "Picked up" : esc(lkName(dv))}</h3>
     <div class="fine">${tot} stroke${tot === 1 ? "" : "s"}${st.pen ? ` (${st.pen} penalt${st.pen === 1 ? "y" : "ies"})` : ""}</div>
     <div class="par"><b>A par route:</b><br>${sol}</div>
     <div class="row" style="margin-top:10px"><button class="btn" id="lkShare">Copy result</button></div>
-    ${dbx && !posted && !st.picked ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="lkIni" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="lkPost">Post to leaderboard</button></div>` : ""}
-    <p class="fine" id="lkPostMsg">${posted ? "Posted as " + esc(posted.ini) + "." : st.picked ? "Picked-up rounds don't go on the leaderboard." : ""}</p>
+    ${today && dbx && !posted && !st.picked ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="lkIni" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="lkPost">Post to leaderboard</button></div>` : ""}
+    <p class="fine" id="lkPostMsg">${posted ? "Posted as " + esc(posted.ini) + "." : !today ? "Archive rounds don't go on the leaderboard." : st.picked ? "Picked-up rounds don't go on the leaderboard." : ""}</p>
     ${st.fb && st.fb.length ? `<div class="fbposted">Posted to your friend boards: ${st.fb.map(x => `<b>${esc(x.name)}</b> #${x.rank} of ${x.of}`).join(" · ")}</div>` : ""}
-    <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">New hole tomorrow.</p></div>`;
+    <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">${today ? "New hole tomorrow." : "Hole #" + P.n + " leaderboard from that day."}</p>
+    <div class="row" style="margin-top:8px"><button class="btn" data-arch="links">Play past holes</button>${today ? "" : `<button class="btn" id="lkToday">Today's hole</button>`}</div></div>`;
 }
 // their three biggest leading roles
 function lkKnownFor(a) {
@@ -2073,7 +2085,7 @@ function lkFinish(picked) {
   const dv = st.strokes + st.pen - LK.P.par;
   if (picked) lkScene.pickUp();
   if (!picked) {
-    fbAutoPost("links-" + LK.P.n, st.strokes + st.pen).then(p => { if (p && p.length) { st.fb = p; lkSave(); if (LK.st === st) lkRender(); } });
+    if (LK.P.n === todayN()) fbAutoPost("links-" + LK.P.n, st.strokes + st.pen).then(p => { if (p && p.length) { st.fb = p; lkSave(); if (LK.st === st) lkRender(); } });
   }
 }
 // movies from the pin, from the best co-star in a movie you just named
@@ -2143,6 +2155,7 @@ $("lkPick").onclick = () => { if (!LK || LK.st.done) return; if ($("lkPick").dat
 $("lkBack").onclick = () => { $("lkPic").classList.add("hidden"); show("home"); refreshLinksCard(); refreshDailyCard(); };
 $("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a duffed shot: <b>one penalty stroke</b>.</li><li>Once you're on the green, every stroke that doesn't drop is a missed putt.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
 $("lkDone").addEventListener("click", async e => {
+  if (e.target.id === "lkToday") return openLinks();
   if (e.target.id === "lkShare") { const P = LK.P, st = LK.st, tot = st.strokes + st.pen; const ok = await copyPlain(`Marquee Daily Links #${P.n}\n${DB.aName[P.a]} to ${DB.aName[P.b]}\n${st.picked ? "Picked up" : lkName(tot - P.par)}: ${tot} stroke${tot === 1 ? "" : "s"} (par ${P.par})\n${location.origin}`); toast(ok ? "Result copied" : "Couldn't copy"); }
   if (e.target.id === "lkPost") {
     const ini = ($("lkIni").value || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); if (!ini) return toast("Add your initials");
@@ -2162,7 +2175,32 @@ function refreshLinksCard() {
   $("linksPill").textContent = st && st.done ? "See scorecard" : st && st.path.length > 1 ? "Keep playing" : "Tee off";
   lkMini();
 }
-$("linksCard").onclick = openLinks;
+$("linksCard").onclick = () => openLinks();
+let LKARCH = 40;
+function openLinksArchive() {
+  if (!DB) return; const n = todayN(), rows = [];
+  for (let k = n - 1; k >= Math.max(1, n - LKARCH); k--) {
+    const P = lkPuzzle(k), st = lkSaved(k); if (!P) continue;
+    const tot = st ? st.strokes + st.pen : 0;
+    const status = st && st.done ? (st.picked ? "Picked up" : `${lkName(tot - P.par)} · ${tot} stroke${tot === 1 ? "" : "s"}`) : st && st.path.length > 1 ? "In play" : "Not played yet";
+    rows.push(`<button class="dayrow" data-hole="${k}"><span class="n">#${k}</span><span>${esc(DB.aName[P.a])} to ${esc(DB.aName[P.b])}<small>${esc(dayLabel(k))} · Par ${P.par} · ${esc(status)}</small></span><span class="badge${st && st.done ? " dim" : ""}">${st && st.done ? "View" : st && st.path.length > 1 ? "Resume" : "Play"}</span></button>`);
+  }
+  if (n - LKARCH > 1) rows.push(`<button class="btn ghost" id="lkArchMore" style="width:100%">Show older holes</button>`);
+  $("lkArchList").innerHTML = rows.join("") || `<p class="fine">Past holes show up here as the days go by.</p>`;
+  sheet("lkArchSheet", true);
+}
+$("lkArchSheet").addEventListener("click", e => {
+  if (e.target.id === "lkArchMore") { LKARCH += 60; return openLinksArchive(); }
+  const b = e.target.closest("[data-hole]"); if (!b) return; sheet("lkArchSheet", false); openLinks(+b.dataset.hole);
+});
+// "Past days" / "Past holes" buttons anywhere (they sit inside the daily cards, so catch them before the card's own tap)
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-arch]"); if (!a) return;
+  e.stopPropagation(); e.preventDefault();
+  if (a.dataset.arch === "links") { if (!$("links").classList.contains("hidden")) { $("lkPic").classList.add("hidden"); } openLinksArchive(); }
+  else openDaily(true);
+}, true);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-arch]")) { e.preventDefault(); e.target.click(); } });
 
 /* ---------------- Connect: endless Links. Pick a level, link two actors through movies. No rating, no leaderboard. */
 let LKF = null;
@@ -3145,7 +3183,7 @@ function dailyResultHTML(s) {
     <div class="fine">${s.lr && s.lr.why === "wrap" ? "That's a wrap: all 10 turns." : `Run ended after ${s.dp.length} turn${s.dp.length === 1 ? "" : "s"}.`} You reached <b style="color:${era.color}">${esc(era.name)}</b>.</div>
     <div class="squares" style="margin:8px 0">${s.dp.map(d => `<i class="sqt" style="background:${TIER_COLORS[d.t]}"></i>`).join("")}${'<i class="sqt empty"></i>'.repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length))}</div>
     ${best && bi != null ? `<div class="fine">Rarest pick: <b>${esc(DB.label(best.k[0], bi))}</b> ${tierBadge(best.t, best.r != null ? best.r : best.p)}</div>` : ""}
-    <div class="row" style="margin-top:10px"><button class="btn" id="shareDaily">Copy result</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="shareDaily">Copy result</button><button class="btn" data-arch="daily">Play past days</button></div>
     ${today && dbx && score > 0 && !posted ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
     ${typeof fbPostedHTML === "function" ? fbPostedHTML() : ""}
     <p class="fine" id="postMsg">${posted ? "Posted as " + esc(posted.ini) + "." : today ? "" : "Archive games don't count for the leaderboard."}</p>
@@ -3159,7 +3197,7 @@ function refreshDailyCard() {
   else if (s) { $("dailyTag").textContent = "Resume"; $("dailySub").textContent = `In progress · turn ${s.dp.length + 1} of ${Marquee.DAILY_TURNS}.`; }
   else { $("dailyTag").textContent = "New"; $("dailySub").textContent = n >= Marquee.SCORE_V2_FROM ? `A well-known actor or movie every day. ${Marquee.TURN_PTS} points for every turn you last, plus a bonus for rare answers.` : "A new famous actor or movie every day. Rarer answers score more."; }
 }
-function openDaily() {
+function openDaily(toArchive) {
   if (!DAILY) { toast("Daily schedule unavailable"); return; }
   const n = todayN(), s = savedDay(n), seedKind = (seedFor(n) || "a")[0] === "a" ? "actor" : "movie";
   $("dsDate").textContent = dayLabel(n);
@@ -3173,10 +3211,11 @@ function openDaily() {
   const rows = [];
   for (let k = n - 1; k >= 1; k--) {
     const d = savedDay(k), sc = d ? Marquee.dailyScore(d) : 0;
-    rows.push(`<button class="dayrow" data-day="${k}"><span class="n">#${k}</span><span>${esc(dayLabel(k))}<small>${d && d.st === "over" ? sc + " pts · " + esc(Marquee.ERAS[Marquee.eraFor(sc)].name) : d ? "In progress" : "Not played yet"}</small></span><span class="badge${d && d.st === "over" ? " dim" : ""}">${d && d.st === "over" ? "View" : d ? "Resume" : "Play"}</span></button>`);
+    rows.push(`<button class="dayrow" data-day="${k}"><span class="n">#${k}</span><span>${esc(seedLabel(seedFor(k)) || dayLabel(k))}<small>${esc(dayLabel(k))} · ${d && d.st === "over" ? sc + " pts · " + esc(Marquee.ERAS[Marquee.eraFor(sc)].name) : d ? "In progress" : "Not played yet"}</small></span><span class="badge${d && d.st === "over" ? " dim" : ""}">${d && d.st === "over" ? "View" : d ? "Resume" : "Play"}</span></button>`);
   }
   $("dsArchive").innerHTML = rows.join("") || `<p class="fine">Past dailies show up here as the days go by.</p>`;
   sheet("dailySheet", true);
+  if (toArchive === true) setTimeout(() => $("dsArchH").scrollIntoView({ behavior: "smooth", block: "start" }), 250);
 }
 $("dailySheet").addEventListener("click", async e => {
   const b = e.target.closest("[data-day]"); if (b) { sheet("dailySheet", false); startDaily(+b.dataset.day); return; }
