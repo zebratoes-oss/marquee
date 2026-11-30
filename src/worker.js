@@ -21,7 +21,7 @@ async function hashPw(pw, saltB64) {
 const SESSION_DAYS = 120;
 // Ratings: Elo, everyone starts at 800. Bots have fixed ratings; the Daily and Rally don't count.
 const START_RATING = 800;
-const BOT_RATINGS = { tilly: 250, gus: 550, pete: 400, diane: 700, blaze: 900, greg: 1000, tyler: 1100, coach: 1200, sam: 1300, kenji: 1400, harold: 1500, nora: 1600, brad: 1700, gary: 1850, claire: 2000, fiona: 2200, proj: 2400, critic: 2600, oracle: 2900 };
+const BOT_RATINGS = { tilly: 250, gus: 550, pete: 400, diane: 700, blaze: 900, greg: 1000, tyler: 1100, coach: 1200, sam: 1400, kenji: 1300, harold: 1500, nora: 1600, brad: 1700, gary: 1850, claire: 3000, fiona: 2200, proj: 2400, critic: 2600, oracle: 2800 };
 const kFactor = n => n < 10 ? 40 : n < 30 ? 28 : 20;
 const expect = (a, b) => 1 / (1 + Math.pow(10, (b - a) / 400));
 const RID_RE = /^[a-z0-9]{6,16}$/;

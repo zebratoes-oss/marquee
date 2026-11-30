@@ -578,20 +578,65 @@
     tiers: [{ when: any, votes: 4000, pos: 15 }], recall: 0.88, trap: 0.1, bluff: 0, err: 0,
     lines: { hi: ["Let's see how long you can keep it going. Clock's running."], play: ["Back to you.", "Keep it rolling.", "Your serve.", "Still going!"],
       stuck: ["You got me. Start us a new one.", "Okay, I'm blanking. New chain, your pick."], chal: [""], win: ["That's the rally. Nice run."], lose: [""] } };
+  /* How good each bot is, on one scale.
+     Every actor-movie link has an OBSCURITY score: how buried it is. A star in a huge hit is about 0; a lead in a mid-size
+     movie about 1; a supporting part in a cult film 2 to 4; the 12th name in a little-seen film 6 or more.
+       obscurity = log10(1.2M / the movie's IMDb votes) + 0.3 x billing position (0 = top billed)
+     Each bot has a DEPTH on the same scale: the obscurity at which it knows half of all links. Below its depth it knows
+     almost everything, above it almost nothing, with a soft edge. Its specialties add to its depth for those films.
+     Whether a bot knows a given link is fixed (seeded per bot), so it never "forgets" mid-game.
+     Then, per turn: RECALL is how likely it is to come up with a link it knows (lower for links near its limit);
+     TRAP is how often it plays the move that leaves you the fewest easy answers; SMART is how well it judges a
+     challenge (smart bots only challenge when the chain really looks dead; others guess at BLUFF); ERR is how often a
+     stuck bot blurts a wrong answer. Ratings follow from depth first, then the rest. */
+  const anyG = (...g) => (d, m) => g.some(x => d.hasGenre(m, x));
+  const anyT = (...t) => (d, m) => t.some(x => d.hasTag(m, x));
+  const SKILL = {
+    tilly:  { rating: 250, depth: 0.25, recall: 0.62, trap: 0, smart: 0, bluff: 0.1, err: 0.4, spec: [[anyG("Animation", "Family"), 1.17]] },
+    pete:   { rating: 400, depth: 0.6, recall: 0.72, trap: 0, smart: 0.1, bluff: 0.2, err: 0.3, spec: [],
+              knows: "Every big hit at the mall and the stars on the poster. Smaller movies, not so much." },
+    gus:    { rating: 550, depth: 0.55, recall: 0.6, trap: 0.05, smart: 0.1, bluff: 0.25, err: 0.3, spec: [[anyG("Western"), 2.47], [(d, m) => d.hasGenre(m, "War") && d.mYear[m] < 1980, 1.4]] },
+    diane:  { rating: 700, depth: 0.95, recall: 0.66, trap: 0.1, smart: 0.2, bluff: 0.3, err: 0.25, spec: [[(d, m) => d.hasGenre(m, "Romance") || d.hasGenre(m, "Family") || d.hasTag(m, "Romantic Comedy") || d.hasTag(m, "Feel-Good Romance"), 1.69]] },
+    blaze:  { rating: 900, depth: 1.2, recall: 0.66, trap: 0.1, smart: 0.25, bluff: 0.4, err: 0.2, spec: [[anyT("Stoner Comedy", "Raunchy Comedy", "Buddy Comedy", "Teen Comedy", "Slapstick", "Parody"), 1.95], [anyG("Sci-Fi", "Animation"), 0.78]] },
+    greg:   { rating: 1000, depth: 1.35, recall: 0.68, trap: 0.15, smart: 0.3, bluff: 0.4, err: 0.18, spec: [[(d, m) => d.hasGenre(m, "Fantasy") || d.hasTag(m, "Anime") || d.hasTag(m, "Space Sci-Fi"), 1.95], [anyG("Animation"), 0.91]] },
+    tyler:  { rating: 1100, depth: 1.5, recall: 0.7, trap: 0.2, smart: 0.35, bluff: 0.45, err: 0.16, spec: [[anyT("Superhero", "Marvel", "DC"), 2.99], [(d, m) => d.mYear[m] >= 2000 && anyG("Action", "Sci-Fi", "Adventure")(d, m), 1.04], [(d, m) => d.mYear[m] < 1990, -0.5]] },
+    coach:  { rating: 1200, depth: 1.65, recall: 0.7, trap: 0.25, smart: 0.4, bluff: 0.45, err: 0.14, spec: [[anyG("Sport"), 2.47], [anyG("War", "Action"), 0.78]] },
+    sam:    { rating: 1400, depth: 1.8, recall: 0.72, trap: 0.3, smart: 0.45, bluff: 0.5, err: 0.12, spec: [[anyG("Horror"), 2.73], [anyG("Thriller", "Mystery"), 1.04]] },
+    kenji:  { rating: 1300, depth: 1.9, recall: 0.72, trap: 0.32, smart: 0.5, bluff: 0.5, err: 0.1, spec: [[anyT("Martial Arts", "Kung Fu", "Car Action"), 2.4], [anyG("Action", "Crime"), 0.5]] },
+    harold: { rating: 1500, depth: 2.45, recall: 0.8, trap: 0.55, smart: 0.55, bluff: 0.5, err: 0.08, spec: [[(d, m) => d.mYear[m] && d.mYear[m] < 1970, 3.0], [(d, m) => d.mYear[m] < 1990, 1.5], [(d, m) => d.mYear[m] >= 2005, -0.5]] },
+    nora:   { rating: 1600, depth: 2.2, recall: 0.78, trap: 0.45, smart: 0.6, bluff: 0.5, err: 0.07, spec: [[(d, m) => d.hasGenre(m, "Film-Noir") || d.hasTag(m, "Film Noir") || ((d.hasGenre(m, "Crime") || d.hasGenre(m, "Mystery")) && d.mYear[m] < 1980), 2.6], [anyG("Crime", "Mystery", "Thriller"), 1.04]] },
+    brad:   { rating: 1700, depth: 2.55, recall: 0.8, trap: 0.45, smart: 0.65, bluff: 0.55, err: 0.06, spec: [[(d, m) => d.mRating[m] >= 7.3, 1.0], [anyG("Crime", "Thriller", "War", "Sci-Fi"), 0.65]] },
+    gary:   { rating: 1850, depth: 2.85, recall: 0.82, trap: 0.5, smart: 0.7, bluff: 0.55, err: 0.05, spec: [[(d, m) => anyT("Spaghetti Western", "Classical Western", "Gangster", "Heist", "Slasher Horror", "Martial Arts", "Dark Comedy")(d, m) || d.hasGenre(m, "Horror"), 1.69]] },
+    fiona:  { rating: 2200, depth: 3.4, recall: 0.85, trap: 0.55, smart: 0.8, bluff: 0.6, err: 0.03, spec: [[(d, m) => d.foreign(m) || d.mRating[m] >= 7.0, 1.0]] },
+    proj:   { rating: 2400, depth: 4.0, recall: 0.86, trap: 0.6, smart: 0.85, bluff: 0.6, err: 0.02, spec: [], tag: "Has threaded every reel since 1971." },
+    critic: { rating: 2600, depth: 4.8, recall: 0.88, trap: 0.65, smart: 0.9, bluff: 0.6, err: 0.015, spec: [] },
+    oracle: { rating: 2800, depth: 5.8, recall: 0.9, trap: 0.7, smart: 0.95, bluff: 0.6, err: 0.01, spec: [] },
+    claire: { rating: 3000, depth: 7.5, recall: 0.95, trap: 0.8, smart: 1, bluff: 0.6, err: 0.005, spec: [[(d, m) => d.foreign(m) || d.mRating[m] >= 7.0, 0.5]],
+              tag: "The best there is. Owns every Criterion box set and remembers every credit.", knows: "Everything, down to the last name in the cast of films you've never heard of. Plays to trap you." },
+    rally:  { rating: 1200, depth: 3.6, recall: 0.88, trap: 0.1, smart: 0, bluff: 0, err: 0, spec: [] },
+  };
+  for (const p of PERSONAS.concat([RALLY])) Object.assign(p, SKILL[p.id] || {});
   const PERSONA = Object.fromEntries(PERSONAS.concat([RALLY]).map(p => [p.id, p]));
   const LEGACY = { easy: "diane", medium: "tyler", hard: "brad" };
   const persona = id => PERSONA[id] || PERSONAS.find(p => p.id === id) || PERSONA[LEGACY[id]] || PERSONAS[2];
   let kcache = new WeakMap();
-  function knowledge(db, p) {           // per movie: how deep into the billing this persona knows (0 = unknown film)
+  const baseObs = db => db._obs || (db._obs = Float32Array.from({ length: db.nM }, (_, m) => Math.log10(1200000 / Math.max(db.mVotes[m], 1000))));
+  const linkObs = (db, a, m, pos) => baseObs(db)[m] + 0.3 * (pos == null ? db.inMovie(a, m) : pos);
+  function knowledge(db, p) {           // per movie: this bot's effective depth for that film (its depth plus any specialty bonus)
     let byP = kcache.get(db); if (!byP) kcache.set(db, byP = {});
     if (byP[p.id]) return byP[p.id];
-    const K = new Int8Array(db.nM);
-    for (let m = 0; m < db.nM; m++) {
-      for (const t of p.tiers) if (t.when(db, m)) { if (db.mVotes[m] >= t.votes) K[m] = t.pos; break; }
-    }
+    const K = new Float32Array(db.nM), spec = p.spec || [];
+    for (let m = 0; m < db.nM; m++) { let bonus = 0; for (const [when, b] of spec) if (when(db, m)) { if (Math.abs(b) > Math.abs(bonus)) bonus = b; } K[m] = p.depth + bonus; }
     return (byP[p.id] = K);
   }
-  function botKnows(db, p, a, m) { const K = knowledge(db, p); if (!K[m]) return false; const pos = db.inMovie(a, m); return pos >= 0 && pos < K[m]; }
+  let seedOf = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  function roll(a, m, seed) { let h = (Math.imul(a + 1, 2654435761) ^ Math.imul(m + 7, 2246822519) ^ seed) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  const knowP = (D, o) => 1 / (1 + Math.exp((o - D) / 0.22));
+  function botKnows(db, p, a, m, pos) {
+    if (pos == null) pos = db.inMovie(a, m); if (pos < 0) return false;
+    const D = knowledge(db, p)[m], o = linkObs(db, a, m, pos);
+    return roll(a, m, p._seed || (p._seed = seedOf(p.id))) < knowP(D, o);
+  }
   function botOptions(db, s, id) {
     const p = persona(id), opts = options(db, s); if (!opts) return null;
     const last = s.ch[s.ch.length - 1], li = itemIdx(db, last);
@@ -601,10 +646,10 @@
   function openerPool(db, p) {
     let byP = openers.get(db); if (!byP) openers.set(db, byP = {});
     if (byP[p.id]) return byP[p.id];
-    const K = knowledge(db, p), pool = [];
+    const pool = [];
     for (let a = 0; a < Math.min(db.nA, 6000); a++) {
       const f = db.filmsOf(a); let n = 0;
-      for (let j = 0; j < f.length; j++) if (K[f[j]] && db.posIn(a, j) < K[f[j]]) n++;
+      for (let j = 0; j < f.length && n < 4; j++) if (botKnows(db, p, a, f[j], db.posIn(a, j))) n++;
       if (n >= 4) pool.push(a);
     }
     pool.sort((x, y) => db.aPop[y] - db.aPop[x]);
@@ -614,8 +659,8 @@
   function openerPoolM(db, p) {
     let byP = openersM.get(db); if (!byP) openersM.set(db, byP = {});
     if (byP[p.id]) return byP[p.id];
-    const K = knowledge(db, p), pool = [];
-    for (let m = 0; m < db.nM; m++) if (K[m] >= 4 && db.castOf(m).length >= 4) pool.push(m);
+    const pool = [];
+    for (let m = 0; m < db.nM; m++) { const c = db.castOf(m); if (c.length < 4) continue; let n = 0; for (let j = 0; j < c.length && n < 4; j++) if (botKnows(db, p, c[j], m, j)) n++; if (n >= 4) pool.push(m); }
     pool.sort((x, y) => db.mVotes[y] - db.mVotes[x]);
     return (byP[p.id] = pool.slice(0, 60 + Math.round((p.rating || 1000) / 8)));
   }
@@ -643,14 +688,21 @@
     if (known.length) return { act: "play", idx: pick(db, s, p, known, rnd) };
     if (s.sk < MAX_STRIKES - 1 && rnd() < p.err) { const w = wrongGuess(db, s, rnd); if (w != null) return { act: "wrong", idx: w }; }
     if (s.st === "chal" || s.rally) return { act: "concede" };
+    // Challenge or fold? A smart bot sizes up the prompt (a big star has lots of easy answers, a deep cut few);
+    // a weak one just guesses.
+    if (rnd() < (p.smart || 0)) {
+      const last = s.ch[s.ch.length - 1], li = itemIdx(db, last), opts = options(db, s) || [];
+      const easy = opts.filter(x => (last[0] === "a" ? linkObs(db, li, x) : linkObs(db, x, li)) < 1.8).length;
+      return easy <= 1 && rnd() < 0.85 ? { act: "challenge" } : { act: "concede" };
+    }
     return rnd() < p.bluff ? { act: "challenge" } : { act: "concede" };
   }
   // People remember big movies and top-billed stars first: obscure answers are much harder to come up with.
   function recallChance(db, s, p, x) {
     const last = s.ch[s.ch.length - 1], li = itemIdx(db, last);
     const m = last[0] === "a" ? x : li, a = last[0] === "a" ? li : x;
-    const obscurity = Math.min(3, Math.max(0, Math.log10(600000 / Math.max(db.mVotes[m], 1)))) + db.inMovie(a, m) / 5;
-    return Math.pow(p.recall, 1 + obscurity);
+    const D = knowledge(db, p)[m], rel = Math.max(0, linkObs(db, a, m) - D + 1.2);   // links near the edge of what it knows are harder to come up with
+    return Math.pow(p.recall, 1 + rel);
   }
   function pick(db, s, p, known, rnd) {
     const kind = needKind(s), ranked = rankOptions(db, kind, known);

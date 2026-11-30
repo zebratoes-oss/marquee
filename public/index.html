@@ -1835,7 +1835,7 @@ async function loadRanks() {
     const me = j.me;
     $("rkMe").innerHTML = me && me.rank > rows.length ? `<div class="rkme" data-user="${esc(me.name)}"><b class="n">#${me.rank}</b>${avatarHTML(me)}<span><b>You</b> <span class="fine">of ${j.of}</span></span><span class="rr">${ratingTxt(me.rating, me.rn)}</span></div>` : "";
     $("rkNote").textContent = !rows.length ? (fr ? "Add friends to see how you stack up." : "No rated players yet. Play a bot, a 1v1 or a Party game to get on the board.")
-      : (me ? `You're #${me.rank} of ${j.of}${fr ? " among your friends" : ""}. ` : a && !fr ? "Play a rated game to get ranked. " : !a ? "Make an account to get ranked. " : "") + "? means provisional (under 5 rated games).";
+      : (me ? `You're #${me.rank} of ${j.of}${fr ? " among your friends" : ""}. ` : a && !fr ? "Play a rated game to get ranked. " : !a ? "Make an account to get ranked. " : "");
     if (j.of > rows.length || G.rkAll) $("rkNote").innerHTML += ` <button class="link" id="rkMore" style="min-height:0;padding:0">${G.rkAll ? "Show top 10" : "Show more"}</button>`;
   } catch (e) { $("rkNote").textContent = "Couldn't load rankings."; }
 }
@@ -2097,7 +2097,7 @@ async function loadMe() {
     return G.meData;
   } catch (e) { return null; }
 }
-const ratingTxt = (r, rn) => r == null ? "–" : r + (rn != null && rn < 5 ? "?" : "");
+const ratingTxt = (r, rn) => r == null ? "–" : String(r);
 function avatarHTML(x, size) {
   const nm = (x && x.name) || "?", st = size ? `width:${size}px;height:${size}px;font-size:${Math.round(size * .56)}px` : "";
   return `<span class="avt" style="${st}">${x && x.av && x.u ? `<img src="/api/avatar/${esc(x.u)}?v=${x.av}" alt="" loading="lazy">` : esc(nm[0].toUpperCase())}</span>`;
@@ -2132,7 +2132,7 @@ async function openProfile(name) {
   $("pfRating").textContent = ratingTxt(m.rating, m.rn);
   const rh2 = withStart(m.rh), last = rh2.length > 1 ? rh2[rh2.length - 1][1] - rh2[rh2.length - 2][1] : 0;
   $("pfDelta").innerHTML = last ? `<span class="${last > 0 ? "up" : "dn"}">${last > 0 ? "+" : ""}${last}</span>` : "";
-  $("pfMeta").textContent = m.rn ? `Peak ${m.peak} · ${m.rn} rated game${m.rn === 1 ? "" : "s"}${m.rn < 5 ? " · provisional" : ""}` : "Unrated. Play a bot, a 1v1 or a Party game to get a rating.";
+  $("pfMeta").textContent = m.rn ? `Peak ${m.peak} · ${m.rn} rated game${m.rn === 1 ? "" : "s"}${m.rn < 10 ? " · new rating, moves fast for your first 10 games" : ""}` : "Unrated. Play a bot, a 1v1 or a Party game to get a rating.";
   $("pfPhotoRow").classList.toggle("hidden", !own || !m.av);
   const sp = sparkHTML(m.rh); $("pfSpark").innerHTML = sp; $("pfSpark").classList.toggle("hidden", !sp);
   $("pfRec").innerHTML = recTiles(m); paintFriendRow(m);
@@ -2578,7 +2578,7 @@ async function loadBoard(lv, list, note) {
     try {
       const j = await (await fetch("/api/top", { cache: "no-store" })).json(), a = acct();
       list.innerHTML = j.rows.map((r, i) => `<li class="rated${a && a.u === r.u ? " me" : ""}" data-user="${esc(r.name)}">${avatarHTML(r)}<span class="nm">${esc(r.name)}</span><span class="rr">${ratingTxt(r.rating, r.rn)}</span></li>`).join("");
-      if (note) note.textContent = j.rows.length ? "Elo ratings from bots, 1v1s and Party rooms. ? means provisional (under 5 games)." : "No rated players yet. Make an account and play a bot to get on the board.";
+      if (note) note.textContent = j.rows.length ? "Elo ratings from bots, 1v1s and Party rooms." : "No rated players yet. Make an account and play a bot to get on the board.";
     } catch (e) { if (note) note.textContent = "Couldn't load ratings."; }
     return;
   }
