@@ -214,6 +214,11 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .whoby{font-size:12px;font-weight:600;color:var(--muted);margin:2px 6px -6px}
 .whoby.mine{text-align:right}
 .nudgeinfo{grid-column:1/-1;font-size:13px;color:var(--muted);text-align:center;margin-top:-4px}
+.poster{position:relative;display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:7px 4px!important;border:0}
+.poster::before,.poster::after{content:"";position:absolute;top:0;bottom:0;width:4px;background:repeating-linear-gradient(#0000 0 3px,#ffffff38 3px 6px)}
+.poster::before{left:2px}.poster::after{right:2px}
+.poster .pt{display:block;padding:0 4px;text-shadow:0 1px 2px #0007}
+.poster .py{font:600 9px/1 Inter,sans-serif;letter-spacing:.06em;opacity:.8}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -615,7 +620,7 @@ function renderHome() {
 function hue(str) { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
 function posterHTML(m) {
   const h = hue(DB.mId[m]), words = DB.mTitle[m].replace(/^(The|A|An) /, "").split(/\s+/).slice(0, 3).join(" ");
-  return `<div class="poster" data-pic="${imdbId("m", m)}" data-nm="${esc(DB.mTitle[m])}" style="background:linear-gradient(160deg,hsl(${h} 55% 42%),hsl(${(h + 40) % 360} 60% 18%))">${esc(words.length > 18 ? words.slice(0, 16) + "…" : words)}</div>`;
+  return `<div class="poster" style="background:linear-gradient(160deg,hsl(${h} 55% 42%),hsl(${(h + 40) % 360} 60% 18%))"><span class="pt">${esc(words.length > 18 ? words.slice(0, 16) + "…" : words)}</span>${DB.mYear[m] ? `<span class="py">${DB.mYear[m]}</span>` : ""}</div>`;
 }
 function monoHTML(a) {
   const h = hue(DB.aId[a]), parts = DB.aName[a].split(/\s+/);

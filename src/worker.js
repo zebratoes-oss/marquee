@@ -384,7 +384,7 @@ export default {
         if (b.op === "query") return json(await st.colQuery("scores", b.where, b.order, b.limit));
         return bad("bad op");
       }
-      const ph = /^\/api\/photo\/((?:nm|tt)\d{7,9})$/.exec(p);
+      const ph = /^\/api\/photo\/(nm\d{7,9})$/.exec(p);   // actors only: movie posters would give away the cast
       if (ph) { const r = await st.photo(ph[1], (url.searchParams.get("name") || "").slice(0, 80)); return new Response(JSON.stringify(r || {}), { headers: { "content-type": "application/json", "cache-control": r ? "public, max-age=86400" : "public, max-age=3600" } }); }
       const nm = /^\/api\/game\/([a-z0-9]+)\/nudge$/.exec(p);
       if (nm && req.method === "POST") { if (!GID_RE.test(nm[1])) return bad("bad game id"); const b = await body(req); return json(await st.nudge(nm[1], b.seat == null ? null : +b.seat, b.ep || null, me)); }
