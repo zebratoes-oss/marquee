@@ -1,0 +1,17 @@
+{
+ "movies": 35451,
+ "actors": 225128,
+ "credits": 826278,
+ "dropped_minor_credits": 712468,
+ "year_min": 1920,
+ "year_max": 2026,
+ "rules": {
+  "min_votes": 1000,
+  "top_billed": 15,
+  "notable_top": 3,
+  "notable_any": 8
+ },
+ "sources": [
+  "scraped"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "marquee",
+  "version": "1.0.0",
+  "description": "Marquee, the movie chain game: Cloudflare Worker + static site with Web Push turn alerts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  },
+  "private": true
+}
