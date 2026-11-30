@@ -255,6 +255,20 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 /* ---- grouped bots */
 .pgh{grid-column:1/-1;font:400 18px/1 "Bebas Neue",sans-serif;letter-spacing:.1em;color:var(--muted);margin:8px 2px 0}
 .sugg button:first-child{border-top:0}
+/* ---- hide games */
+.gamerow{position:relative}
+.gamerow .ghide{position:relative;z-index:1;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:6px 2px 6px 8px;min-height:0;cursor:pointer}
+.gamerow .gend{display:flex;align-items:center;gap:4px}
+.gamerow.dim{opacity:.55}
+/* ---- friends */
+.frow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.frow .avt{width:42px;height:42px;font-size:24px}
+.frow b{display:block;cursor:pointer}.frow small{display:block;color:var(--muted);font-size:13px}
+.frow .acts2{display:flex;gap:6px}.frow .btn{min-height:36px;padding:6px 12px;font-size:14px}
+.fsec{font:400 20px/1 "Bebas Neue",sans-serif;letter-spacing:.08em;color:var(--muted);margin:16px 0 4px}
+.dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:99px;background:var(--crimson);color:#fff;font:800 11px/18px Inter,sans-serif;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #0006}
+.acct{overflow:visible}#acctAv{position:relative;display:inline-block}
+.addfriend{margin-top:10px}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -425,7 +439,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <span class="dc-sub" id="dailySub">A new famous actor or movie every day. Rarer answers score more.</span>
         <span class="playpill" id="dailyPill">Play</span>
       </button>
-      <div class="menu-h">Play friends</div>
+      <div class="menu-h" style="display:flex;justify-content:space-between;align-items:end">Play friends<button class="link" id="friendsLink" style="min-height:0;padding:0 2px;font:600 14px Inter,sans-serif;letter-spacing:0">Friends</button></div>
       <div class="tiles2">
         <button class="tilebtn t-blue" data-mode="link"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="M5 14l-2 2 2 2 2-2"/></svg></span><b>1v1</b><span>Challenge a friend by link. Get pinged on your turn.</span></button>
         <button class="tilebtn t-gold" data-mode="live" id="liveBtn"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7-3.7"/></svg></span><b>Party</b><span id="liveSub">3 to 6 players, live, with a room code.</span></button>
@@ -540,6 +554,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div class="spark hidden" id="pfSpark"></div>
   <div class="rec" id="pfRec"></div>
   <div id="pfVs"></div>
+  <div id="pfFriendRow" style="margin:12px 0 0"></div>
   <div id="pfH2hBox"><h3 class="bebas" style="font-size:24px;margin-top:6px">Head to head</h3><div id="pfH2h"><p class="fine">Loading…</p></div></div>
   <p class="fine" style="margin-top:12px">Ratings count Practice bots, 1v1s and Party rooms against signed-in players. Daily and Rally don't count.</p>
   <div class="row" style="margin-top:10px"><button class="btn ghost" id="pfOut">Log out</button><button class="btn primary" data-close>Done</button></div>
@@ -577,6 +592,22 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <div style="font-size:54px;margin:8px 0">🎬</div>
     <button class="btn" data-close style="width:100%">Close</button>
   </div>
+</div></div></div>
+
+<div class="sheet hidden" id="friendsSheet"><div><div class="wrap">
+  <h2 style="font-size:38px">Friends</h2>
+  <div class="row" style="margin-top:6px"><input class="inp" id="frAdd" maxlength="16" placeholder="Add by username" autocapitalize="none" spellcheck="false"><button class="btn primary" id="frAddGo" style="flex:none">Send request</button></div>
+  <p class="fine" id="frMsg" style="min-height:1.2em;margin:6px 0 0"></p>
+  <div id="frBody"><p class="fine">Loading…</p></div>
+  <div class="row" style="margin-top:14px"><button class="btn primary" data-close>Done</button></div>
+</div></div></div>
+
+<div class="sheet hidden" id="chalSheet"><div><div class="wrap">
+  <h2 style="font-size:38px">Who are you playing?</h2>
+  <p class="fine">Pick a friend and they get the game in their app, no texting needed. Or send a link to anyone.</p>
+  <div id="chalList"></div>
+  <button class="btn" id="chalLink" style="width:100%;margin-top:12px">Someone else: send a link</button>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" data-close>Cancel</button></div>
 </div></div></div>
 
 <div class="sheet hidden" id="photoSheet"><div><div class="wrap" style="text-align:center">
@@ -840,6 +871,8 @@ $("nameGo").onclick = () => finishName(false);
 $("nameSkip").onclick = () => finishName(true);
 $("nameInp").addEventListener("keydown", e => { if (e.key === "Enter") finishName(false); });
 function startQuickLink() {
+  if (!G.skipChal && acct() && G.meData && (G.meData.friends || []).length) { maybePickFriend(); return; }
+  G.skipChal = false; G.invite = null;
   const me = myName();
   if (!me) return askName("What's your name?", "Your opponent sees this in the texts. You only set it once.", v => { if (!v) store.set("myName", "Player 1"); startQuickLink(); });
   const s = Marquee.newGame([me, FRIEND], { timer: store.get("linkClock", 120), lives: store.get("linkLives", 3) });
@@ -873,30 +906,47 @@ function clockStart(s, key) {
 }
 function saveGameRow(s, code) {
   if (!s.gid) return;
-  const all = store.get("games", {}), cut = Date.now() - 30 * 864e5;
-  all[s.gid] = { code, p: s.p, tn: s.tn, st: s.st, win: s.win, me: G.me, at: Date.now() };
+  const all = store.get("games", {}), cut = Date.now() - 30 * 864e5, old = all[s.gid];
+  const same = old && old.tn === s.tn && old.st === s.st && old.rd === s.rd && old.n === s.ch.length + s.hs.length;
+  all[s.gid] = { code, p: s.p, tn: s.tn, st: s.st, win: s.win, me: G.me, rd: s.rd, n: s.ch.length + s.hs.length, at: same ? old.at : Date.now() };
   for (const k of Object.keys(all)) if (all[k].at < cut) delete all[k];
   store.set("games", all);
 }
 function renderMyGames() {
   const merged = Object.assign({}, store.get("games", {}));
   if (G.meData && G.meData.games) for (const g of G.meData.games) if (!merged[g.gid] || merged[g.gid].at < g.at) merged[g.gid] = { code: "g-" + g.gid, p: g.p, tn: g.tn, st: g.st, win: g.win, me: g.me, at: g.at };
+  const hid = store.get("hidden", {}), isHid = (gid, g) => hid[gid] && g.at <= hid[gid];
+  for (const k of Object.keys(hid)) if (!merged[k] || !isHid(k, merged[k])) delete hid[k];   // they moved: it comes back
+  store.set("hidden", hid);
   const rank = g => g.st === "over" ? 2 : g.me === g.tn ? 0 : 1;
-  const rows = Object.entries(merged).sort((a, b) => rank(a[1]) - rank(b[1]) || b[1].at - a[1].at).slice(0, 8);
-  $("myGames").classList.toggle("hidden", !rows.length);
-  const yourTurn = rows.filter(([, g]) => rank(g) === 0).length, tile = document.querySelector('.menu [data-mode="link"]');
+  const all = Object.entries(merged).sort((a, b) => rank(a[1]) - rank(b[1]) || b[1].at - a[1].at);
+  const nHid = all.filter(([k, g]) => isHid(k, g)).length;
+  const rows = all.filter(([k, g]) => G.showHidden || !isHid(k, g)).slice(0, 10);
+  $("myGames").classList.toggle("hidden", !all.length);
+  const yourTurn = all.filter(([k, g]) => rank(g) === 0 && !isHid(k, g)).length, tile = document.querySelector('.menu [data-mode="link"]');
   if (tile) { let bd = tile.querySelector(".tbadge"); if (!bd && yourTurn) { bd = document.createElement("span"); bd.className = "tbadge"; tile.appendChild(bd); } if (bd) { bd.textContent = yourTurn; bd.classList.toggle("hidden", !yourTurn); bd.title = yourTurn + " waiting on you"; } }
   $("myGamesList").innerHTML = rows.map(([gid, g]) => {
-    const others = g.p.filter((_, i) => i !== g.me).join(", ") || g.p.join(", ");
+    const others = g.p.filter((_, i) => i !== g.me).join(", ") || g.p.join(", "), h = isHid(gid, g);
     const chip = g.st === "over" ? (g.me == null ? `<span class="chip wait">Final</span>` : g.win === g.me ? `<span class="chip won">You won</span>` : `<span class="chip lost">You lost</span>`)
       : g.me === g.tn ? `<span class="chip turn">Your turn</span>` : `<span class="chip wait">Their turn</span>`;
-    const when = new Date(g.at), ago = Date.now() - g.at;
-    const t = ago < 36e5 ? Math.max(1, Math.round(ago / 6e4)) + "m ago" : ago < 864e5 ? Math.round(ago / 36e5) + "h ago" : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return `<button class="gamerow${rank(g) === 0 ? " mine" : ""}" data-code="${esc(g.code)}"><span class="gav">${esc((others[0] || "?").toUpperCase())}</span><span><b>vs ${esc(others)}</b><small>${t}</small></span>${chip}</button>`;
-  }).join("");
+    const ago = Date.now() - g.at, t = ago < 36e5 ? Math.max(1, Math.round(ago / 6e4)) + "m ago" : ago < 864e5 ? Math.round(ago / 36e5) + "h ago" : new Date(g.at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return `<div class="gamerow${rank(g) === 0 ? " mine" : ""}${h ? " dim" : ""}" role="button" tabindex="0" data-code="${esc(g.code)}"><span class="gav">${esc((others[0] || "?").toUpperCase())}</span><span><b>vs ${esc(others)}</b><small>${t}${h ? " · hidden" : ""}</small></span><span class="gend">${chip}<button class="ghide" data-hide="${esc(gid)}" data-at="${g.at}" aria-label="${h ? "Unhide" : "Hide"} this game">${h ? "Unhide" : "Hide"}</button></span></div>`;
+  }).join("") + (nHid ? `<p class="fine" style="text-align:center;margin:2px 0 0"><button class="link" id="toggleHidden" style="min-height:0;padding:4px">${G.showHidden ? "Hide hidden games" : `Show ${nHid} hidden game${nHid === 1 ? "" : "s"}`}</button></p>` : "");
 }
 $("score").addEventListener("click", e => { const r = e.target.closest("[data-u]"); if (r) openProfile(r.dataset.u); });
-$("myGamesList").addEventListener("click", e => { const b = e.target.closest("button[data-code]"); if (!b) return; if (location.hash === "#" + b.dataset.code) route(); else location.hash = b.dataset.code; });
+$("myGamesList").addEventListener("click", e => {
+  if (e.target.id === "toggleHidden") { G.showHidden = !G.showHidden; renderMyGames(); return; }
+  const hb = e.target.closest("[data-hide]");
+  if (hb) {
+    const hid = store.get("hidden", {}), gid = hb.dataset.hide;
+    if (hid[gid]) delete hid[gid]; else { hid[gid] = Math.max(+hb.dataset.at || 0, Date.now()); toast("Hidden. It comes back when they make a move."); }
+    store.set("hidden", hid); renderMyGames(); return;
+  }
+  const b = e.target.closest("[data-code]"); if (!b) return; if (location.hash === "#" + b.dataset.code) route(); else location.hash = b.dataset.code;
+});
+$("myGamesList").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".gamerow")) e.target.click(); });
+// keep the home list fresh while it's on screen (their moves bring hidden games back, new requests show up)
+setInterval(() => { if (!document.hidden && acct() && !$("home").classList.contains("hidden")) loadMe(); }, 25000);
 function askWho(s) {
   $("whoList").innerHTML = s.p.map((n, i) => `<button class="dayrow" data-i="${i}"><span class="n" style="font-size:20px">${i + 1}</span><span>${esc(n)}<small>${i === s.tn && s.st !== "over" ? "Up next" : ""}</small></span><span></span></button>`).join("");
   sheet("whoSheet", true);
@@ -1253,6 +1303,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) take
 async function route() {
   if (!DB) return;
   const h = location.hash.slice(1);
+  if (h === "friends") { history.replaceState(null, "", location.pathname); show("home"); setTimeout(openFriends, 300); return; }
   if (await offerHandoff(h) === "app") return;
   if (/^fb-[A-Z0-9]{5}$/.test(h)) { history.replaceState(null, "", location.pathname); show("home"); const c = h.slice(3); if (fboards().some(b => b.code === c)) { fbSel = c; paintFbChips(); $("fbHome").scrollIntoView(); toast("You're already on this board"); } else openFb("join", c); return; }
   if (!h.startsWith("m1-") && !h.startsWith("2-") && !h.startsWith("g-")) return;
@@ -1348,10 +1399,10 @@ async function srvSave(s, notice) {
   if (!s.gid) return false;
   try {
     const r = await fetch("/api/game/" + s.gid, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()),
-      body: JSON.stringify({ state: s, baseV: G.gv || 0, seat: G.me, ep: pushEp() || null, notice, from: G.fromGid || null }) });
+      body: JSON.stringify({ state: s, baseV: G.gv || 0, seat: G.me, ep: pushEp() || null, notice, from: G.fromGid || null, invite: G.invite || null }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 409 && j.state) { G.gv = j.v; G.s = j.state; G.awaitingSend = false; render(); toast("They already moved. Here's the latest."); return false; }
-    if (r.ok) { G.gv = j.v; G.fromGid = null; G.nudge = null; if (j.users) G.gusers = j.users; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
+    if (r.ok) { G.gv = j.v; G.fromGid = null; G.nudge = null; G.invite = null; if (j.users) G.gusers = j.users; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
   } catch (e) {}
   return false;
 }
@@ -1474,7 +1525,9 @@ $("alertBtn2").onclick = alertsEntry;
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => {
-    const d = e.data || {}; if (d.type !== "open" || !/^#(g-|2-|m1-)[A-Za-z0-9-]+$/.test(d.hash || "")) return;
+    const d = e.data || {}; if (d.type !== "open") return;
+    if (d.hash === "#friends") { document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden")); return openFriends(); }
+    if (!/^#(g-|2-|m1-)[A-Za-z0-9-]+$/.test(d.hash || "")) return;
     document.querySelectorAll(".sheet:not(.hidden)").forEach(x => x.classList.add("hidden"));
     if (location.hash === d.hash) route(); else location.hash = d.hash;
   });
@@ -1682,6 +1735,102 @@ function fbAfterGame(lv, score) {
   fbAutoPost(lv, score).then(p => { if (p && p.length && G.final === fin) { fin.fb = p; render(); } });
 }
 setTimeout(() => { paintFbChips(); fbSync().then(paintFbChips); }, 0);
+/* ---------------- friends */
+const friendSet = () => new Set((G.meData && G.meData.friends) || []);
+const relTo = u => { const m = G.meData; if (!m || !u) return "none"; if ((m.friends || []).includes(u)) return "friends"; if ((m.freqOut || []).includes(u)) return "sent"; if ((m.freqIn || []).includes(u)) return "incoming"; return "none"; };
+async function frApi(path, body) {
+  const r = await fetch("/api/friends" + path, body ? { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify(body) } : { headers: authH(), cache: "no-store" });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Something went wrong"); return j;
+}
+async function sendFriendRequest(name) {
+  const j = await frApi("/request", { name }); await loadMe();
+  toast(j.status === "friends" ? `You and ${j.name} are friends now` : `Friend request sent to ${j.name}`);
+  return j;
+}
+function openFriends() {
+  if (!acct()) { toast("Make an account to add friends"); return openAuth("signup"); }
+  $("frMsg").textContent = ""; sheet("friendsSheet", true); paintFriends();
+}
+async function paintFriends() {
+  let j; try { j = await frApi(""); } catch (e) { $("frBody").innerHTML = `<p class="fine">${esc(e.message)}</p>`; return; }
+  const row = (f, acts, sub) => `<div class="frow">${avatarHTML(f)}<span><b data-user="${esc(f.name)}">${esc(f.name)}</b><small>${sub}</small></span><span class="acts2">${acts}</span></div>`;
+  let h = "";
+  if (j.incoming.length) h += `<div class="fsec">Requests</div>` + j.incoming.map(f => row(f, `<button class="btn primary" data-fr="accept" data-n="${esc(f.name)}">Accept</button><button class="btn ghost" data-fr="decline" data-n="${esc(f.name)}">Decline</button>`, `${ratingTxt(f.r, f.rn)} · wants to be friends`)).join("");
+  h += `<div class="fsec">Friends${j.friends.length ? " · " + j.friends.length : ""}</div>` + (j.friends.length ? j.friends.map(f => row(f, `<button class="btn primary" data-fr="challenge" data-n="${esc(f.name)}" data-u="${esc(f.u)}">Challenge</button>`, `${ratingTxt(f.r, f.rn)}${f.w + f.l ? ` · you're ${f.w}–${f.l}` : " · no games yet"}`)).join("") : `<p class="fine">No friends yet. Add someone by username above, or tap "Add friend" at the end of a 1v1.</p>`);
+  if (j.outgoing.length) h += `<div class="fsec">Sent</div>` + j.outgoing.map(f => row(f, `<button class="btn ghost" data-fr="cancel" data-n="${esc(f.name)}">Cancel</button>`, "Waiting for them to accept")).join("");
+  $("frBody").innerHTML = h;
+}
+$("frBody").addEventListener("click", async e => {
+  const nm = e.target.closest("[data-user]"); if (nm) return openProfile(nm.dataset.user);
+  const b = e.target.closest("[data-fr]"); if (!b) return; const n = b.dataset.n; b.disabled = true;
+  try {
+    if (b.dataset.fr === "accept") { await frApi("/respond", { name: n, accept: true }); toast(`You and ${n} are friends now`); }
+    else if (b.dataset.fr === "decline") await frApi("/respond", { name: n, accept: false });
+    else if (b.dataset.fr === "cancel") await frApi("/remove", { name: n });
+    else if (b.dataset.fr === "challenge") { sheet("friendsSheet", false); return challengeFriend({ u: b.dataset.u, name: n }); }
+    await loadMe(); paintFriends();
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
+$("frAddGo").onclick = async () => {
+  const n = $("frAdd").value.trim(); if (!n) return; $("frAddGo").disabled = true; $("frMsg").textContent = "";
+  try { const j = await sendFriendRequest(n); $("frAdd").value = ""; $("frMsg").textContent = j.status === "friends" ? `You and ${j.name} are friends.` : `Request sent to ${j.name}.`; paintFriends(); }
+  catch (e) { $("frMsg").textContent = e.message; }
+  finally { $("frAddGo").disabled = false; }
+};
+$("frAdd").addEventListener("keydown", e => { if (e.key === "Enter") $("frAddGo").click(); });
+// profile: add / accept / friends
+function paintFriendRow(m) {
+  const box = $("pfFriendRow"); if (!box) return;
+  if (G.pfOwn) { const n = (G.meData && (G.meData.freqIn || []).length) || 0, f = (G.meData && (G.meData.friends || []).length) || 0; box.innerHTML = `<button class="btn" id="pfFriends" style="width:100%">Friends${f ? " · " + f : ""}${n ? ` · <b style="color:var(--crimson)">${n} new request${n === 1 ? "" : "s"}</b>` : ""}</button>`; return; }
+  if (!acct() || !m) { box.innerHTML = ""; return; }
+  const rel = m.rel || relTo(m.u);
+  box.innerHTML = rel === "friends" ? `<div class="row"><button class="btn primary" data-pf="challenge">Challenge ${esc(m.name)}</button><button class="btn ghost" data-pf="unfriend">Unfriend</button></div>`
+    : rel === "sent" ? `<button class="btn" disabled style="width:100%">Friend request sent</button>`
+    : rel === "incoming" ? `<button class="btn primary" data-pf="accept" style="width:100%">Accept friend request</button>`
+    : `<button class="btn primary" data-pf="add" style="width:100%">Add friend</button>`;
+  box.dataset.name = m.name; box.dataset.u = m.u;
+}
+$("pfFriendRow").addEventListener("click", async e => {
+  if (e.target.closest("#pfFriends")) { sheet("profileSheet", false); return openFriends(); }
+  const b = e.target.closest("[data-pf]"); if (!b) return; const box = $("pfFriendRow"), n = box.dataset.name; b.disabled = true;
+  try {
+    if (b.dataset.pf === "add") await sendFriendRequest(n);
+    else if (b.dataset.pf === "accept") { await frApi("/respond", { name: n, accept: true }); await loadMe(); toast(`You and ${n} are friends now`); }
+    else if (b.dataset.pf === "unfriend") { await frApi("/remove", { name: n }); await loadMe(); }
+    else if (b.dataset.pf === "challenge") { sheet("profileSheet", false); return challengeFriend({ u: box.dataset.u, name: n }); }
+    openProfile(n);
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
+// challenge a friend in-app: they're seated in the game and get pinged after your first move
+function challengeFriend(f) {
+  const me = myName() || "Player 1";
+  const s = Marquee.newGame([me, f.name], { timer: store.get("linkClock", 120), lives: store.get("linkLives", 3) });
+  s.gid = newGid(); setLinkMe(s, 0); G.gv = 0; G.fromGid = null; G.invite = f.u;
+  sheet("chalSheet", false); startGame("link", s);
+  toast(`You go first. ${f.name} gets pinged after your move.`);
+}
+$("chalList").addEventListener("click", e => { const b = e.target.closest("[data-u]"); if (b) challengeFriend({ u: b.dataset.u, name: b.dataset.n }); });
+$("friendsLink").onclick = openFriends;
+$("chalLink").onclick = () => { sheet("chalSheet", false); G.skipChal = true; startQuickLink(); };
+async function maybePickFriend() {
+  if (!acct() || !G.meData || !(G.meData.friends || []).length) return false;
+  sheet("chalSheet", true); $("chalList").innerHTML = '<p class="fine">Loading…</p>';
+  try { const j = await frApi(""); $("chalList").innerHTML = j.friends.map(f => `<div class="frow">${avatarHTML(f)}<span><b>${esc(f.name)}</b><small>${ratingTxt(f.r, f.rn)}${f.w + f.l ? ` · you're ${f.w}–${f.l}` : ""}</small></span><span class="acts2"><button class="btn primary" data-u="${esc(f.u)}" data-n="${esc(f.name)}">Play</button></span></div>`).join(""); }
+  catch (e) { $("chalList").innerHTML = ""; }
+  return true;
+}
+// end of a 1v1: offer to be friends with your opponent
+function addFriendHTML(s) {
+  const a = acct(); if (!a || G.mode !== "link" || G.me == null || !G.gusers) return "";
+  const o = G.gusers[1 - G.me]; if (!o || !o.u || o.u === a.u) return "";
+  const rel = relTo(o.u);
+  if (rel === "friends") return "";
+  return `<div class="addfriend"><button class="btn${rel === "none" || rel === "incoming" ? " primary" : ""}" data-addf="${esc(o.name)}"${rel === "sent" ? " disabled" : ""}>${rel === "sent" ? "Friend request sent" : rel === "incoming" ? `Accept ${esc(o.name)}'s friend request` : `Add ${esc(o.name)} as a friend`}</button></div>`;
+}
+$("chain").addEventListener("click", async e => {
+  const b = e.target.closest("[data-addf]"); if (!b) return; b.disabled = true;
+  try { await sendFriendRequest(b.dataset.addf); render(); } catch (err) { toast(err.message); b.disabled = false; }
+});
 /* ---------------- accounts: username + password, head-to-head records */
 const acct = () => store.get("acct", null);
 const authH = () => { const a = acct(); return a && a.token ? { authorization: "Bearer " + a.token } : {}; };
@@ -1689,7 +1838,8 @@ let authMode = "signup";
 function paintAcct() {
   const a = acct(), m = a && G.meData && G.meData.u === a.u ? G.meData : null;
   $("acctName").innerHTML = a ? esc(a.name) + (m && m.rn ? `<span class="rt">· ${ratingTxt(m.rating, m.rn)}</span>` : "") : "Sign in";
-  $("acctAv").outerHTML = `<span id="acctAv">${a ? avatarHTML({ u: a.u, name: a.name, av: m ? m.av : 0 }) : '<span class="av">?</span>'}</span>`;
+  const nReq = m ? (m.freqIn || []).length : 0;
+  $("acctAv").outerHTML = `<span id="acctAv">${a ? avatarHTML({ u: a.u, name: a.name, av: m ? m.av : 0 }) : '<span class="av">?</span>'}${nReq ? `<span class="dot">${nReq}</span>` : ""}</span>`;
 }
 function openAuth(mode) {
   authMode = mode || "signup";
@@ -1736,7 +1886,10 @@ async function loadMe() {
   try {
     const r = await fetch("/api/me", { headers: authH(), cache: "no-store" });
     if (r.status === 401) { store.set("acct", null); paintAcct(); return null; }
-    G.meData = await r.json(); renderMyGames(); paintAcct(); return G.meData;
+    const prevReq = G.meData ? (G.meData.freqIn || []).length : null;
+    G.meData = await r.json(); renderMyGames(); paintAcct();
+    const nReq = (G.meData.freqIn || []).length; if (prevReq != null && nReq > prevReq) toast("New friend request. Tap your name to see it.");
+    return G.meData;
   } catch (e) { return null; }
 }
 const ratingTxt = (r, rn) => r == null ? "–" : r + (rn != null && rn < 5 ? "?" : "");
@@ -1764,6 +1917,7 @@ async function openProfile(name) {
   $("pfCam").classList.toggle("hidden", !own); $("pfAvBtn").disabled = !own; $("pfPhotoRow").classList.add("hidden");
   $("pfH2hBox").classList.toggle("hidden", !own); $("pfOut").classList.toggle("hidden", !own); $("pfVs").innerHTML = "";
   $("pfRec").innerHTML = ""; $("pfSpark").classList.add("hidden"); if (own) $("pfH2h").innerHTML = '<p class="fine">Loading…</p>';
+  $("pfFriendRow").innerHTML = "";
   sheet("profileSheet", true);
   let m;
   if (own) m = await loadMe();
@@ -1776,7 +1930,7 @@ async function openProfile(name) {
   $("pfMeta").textContent = m.rn ? `Peak ${m.peak} · ${m.rn} rated game${m.rn === 1 ? "" : "s"}${m.rn < 5 ? " · provisional" : ""}` : "Unrated. Play a bot, a 1v1 or a Party game to get a rating.";
   $("pfPhotoRow").classList.toggle("hidden", !own || !m.av);
   const sp = sparkHTML(m.rh); $("pfSpark").innerHTML = sp; $("pfSpark").classList.toggle("hidden", !sp);
-  $("pfRec").innerHTML = recTiles(m);
+  $("pfRec").innerHTML = recTiles(m); paintFriendRow(m);
   if (!own && m.vs && m.vs.games) $("pfVs").innerHTML = `<div class="h2h" style="cursor:default"><span><b>Your record vs ${esc(m.name)}</b><br><span class="fine">${m.vs.games} game${m.vs.games === 1 ? "" : "s"}</span></span><span class="sc">${m.vs[a.u] || 0}<i>–</i>${m.vs[m.u] || 0}</span></div>`;
   if (own) $("pfH2h").innerHTML = m.h2h.length ? m.h2h.map(h => `<button class="h2h" data-user="${esc(h.name)}"><span class="who">${avatarHTML({ u: h.opp, name: h.name, av: h.av })}<span><b>vs ${esc(h.name)}</b><br><span class="fine">${h.r != null ? h.r + " · " : ""}${h.games} game${h.games === 1 ? "" : "s"} · ${h.w > h.l ? "you lead" : h.w < h.l ? "they lead" : "tied"}</span></span></span><span class="sc">${h.w}<i>–</i>${h.l}</span></button>`).join("")
     : '<p class="fine">Finish a 1v1 against a friend who has an account and your record shows up here.</p>';
@@ -1868,7 +2022,7 @@ function overCardHTML(s) {
   return `<div class="overcard ${won ? "win" : lost ? "lose" : ""}">${conf}<div class="oc-kicker">Final · ${s.hs.length} round${s.hs.length === 1 ? "" : "s"}</div><h3>${title}</h3>${sub ? `<div class="oc-sub">${sub}</div>` : ""}
     ${ratingLine(s)}${seriesLine(s)}
     <div class="oc-stats"><div><b>${s.hs.length}</b><span>Rounds</span></div><div><b>${longest}</b><span>Longest chain</span></div><div><b>${me != null && s.mv ? s.mv[me] || 0 : (s.mv || []).reduce((a, b) => a + b, 0)}</b><span>${me != null ? "Your moves" : "Moves"}</span></div></div>
-    ${acctNudge(s).replace('class="fine" style="margin-top:6px"', 'class="oc-nudge"')}</div>`;
+    ${addFriendHTML(s)}${acctNudge(s).replace('class="fine" style="margin-top:6px"', 'class="oc-nudge"')}</div>`;
 }
 function describeMove(prev, s) {
   if (s.rd !== prev.rd || s.st === "over") {

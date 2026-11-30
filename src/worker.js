@@ -111,7 +111,7 @@ export class Store extends DurableObject {
       const seat = Object.keys(g.users || {}).find(k => g.users[k] === u);
       games.push({ gid, p: g.state.p, tn: g.state.tn, st: g.state.st, win: g.state.win, me: seat == null ? null : +seat, at: g.at || g.created });
     }
-    return Object.assign(this.pub(user), { h2h, games });
+    return Object.assign(this.pub(user), { h2h, games, friends: user.friends || [], freqIn: user.freqIn || [], freqOut: user.freqOut || [] });
   }
   async applyRating(u, d, kind, won) {
     const usr = await this.kv.get("user:" + u); if (!usr) return null;
@@ -167,7 +167,9 @@ export class Store extends DurableObject {
   }
   async profile(name, viewer) {
     const usr = await this.kv.get("user:" + String(name || "").toLowerCase()); if (!usr) return null;
-    const out = this.pub(usr); if (viewer && viewer !== usr.u) out.vs = await this.series(viewer, usr.u); return out;
+    const out = this.pub(usr);
+    if (viewer && viewer !== usr.u) { out.vs = await this.series(viewer, usr.u); out.rel = (usr.friends || []).includes(viewer) ? "friends" : (usr.freqIn || []).includes(viewer) ? "sent" : (usr.freqOut || []).includes(viewer) ? "incoming" : "none"; }
+    return out;
   }
   async top(limit) {
     const all = await this.kv.list({ prefix: "user:" }), rows = [];
@@ -181,6 +183,44 @@ export class Store extends DurableObject {
     if (!m || m[2].length > 90000) throw new Error("Photo is too big");
     await this.kv.put("av:" + u, { type: "image/" + m[1], b64: m[2] }); usr.av = (usr.av || 0) + 1; await this.kv.put("user:" + u, usr);
     return { av: usr.av };
+  }
+  /* ---------- friends: requests, accept/decline, list with head-to-head */
+  async friendTarget(name) { const t = await this.kv.get("user:" + String(name || "").toLowerCase().trim()); if (!t) throw new Error("No player with that username"); return t; }
+  async friendRequest(u, name) {
+    const me = await this.kv.get("user:" + u), t = await this.friendTarget(name); if (!me) throw new Error("signed out");
+    if (t.u === u) throw new Error("That's you");
+    me.friends = me.friends || []; t.friends = t.friends || [];
+    if (me.friends.includes(t.u)) return { status: "friends", name: t.name };
+    me.freqIn = me.freqIn || []; me.freqOut = me.freqOut || []; t.freqIn = t.freqIn || []; t.freqOut = t.freqOut || [];
+    if (me.freqIn.includes(t.u)) return this.friendRespond(u, t.u, true);   // they already asked: just accept
+    if (!me.freqOut.includes(t.u)) { me.freqOut.unshift(t.u); t.freqIn.unshift(u); me.freqOut = me.freqOut.slice(0, 100); t.freqIn = t.freqIn.slice(0, 100); }
+    await this.kv.put("user:" + u, me); await this.kv.put("user:" + t.u, t);
+    for (const e of t.eps || []) await this.notify(e, { title: "Friend request", body: `${me.name} wants to be friends on Marquee.` }, "/#friends");
+    return { status: "sent", name: t.name };
+  }
+  async friendRespond(u, other, accept) {
+    const me = await this.kv.get("user:" + u), t = await this.friendTarget(other); if (!me) throw new Error("signed out");
+    me.freqIn = (me.freqIn || []).filter(x => x !== t.u); t.freqOut = (t.freqOut || []).filter(x => x !== u);
+    me.freqOut = (me.freqOut || []).filter(x => x !== t.u); t.freqIn = (t.freqIn || []).filter(x => x !== u);
+    if (accept) {
+      me.friends = [t.u].concat((me.friends || []).filter(x => x !== t.u)).slice(0, 300);
+      t.friends = [u].concat((t.friends || []).filter(x => x !== u)).slice(0, 300);
+      for (const e of t.eps || []) await this.notify(e, { title: "New friend", body: `${me.name} accepted your friend request.` }, "/#friends");
+    }
+    await this.kv.put("user:" + u, me); await this.kv.put("user:" + t.u, t);
+    return { status: accept ? "friends" : "declined", name: t.name };
+  }
+  async friendRemove(u, other) {
+    const me = await this.kv.get("user:" + u), t = await this.friendTarget(other); if (!me) throw new Error("signed out");
+    me.friends = (me.friends || []).filter(x => x !== t.u); t.friends = (t.friends || []).filter(x => x !== u);
+    me.freqOut = (me.freqOut || []).filter(x => x !== t.u); t.freqIn = (t.freqIn || []).filter(x => x !== u);
+    await this.kv.put("user:" + u, me); await this.kv.put("user:" + t.u, t); return { status: "removed" };
+  }
+  async friendsList(u) {
+    const me = await this.kv.get("user:" + u); if (!me) throw new Error("signed out");
+    const card = async (x, withRec) => { const o = await this.kv.get("user:" + x); if (!o) return null; const c = { u: o.u, name: o.name, av: o.av || 0, r: o.rating ?? START_RATING, rn: o.rn || 0 }; if (withRec) { const sr = await this.series(u, o.u); c.w = sr ? sr[u] || 0 : 0; c.l = sr ? sr[o.u] || 0 : 0; } return c; };
+    const map = async (arr, rec) => (await Promise.all((arr || []).map(x => card(x, rec)))).filter(Boolean);
+    return { friends: await map(me.friends, true), incoming: await map(me.freqIn), outgoing: await map(me.freqOut) };
   }
   /* ---------- friend leaderboards: named boards with a join code; Rally best, each Daily, and a Daily season total */
   fbMid(u, dev) { if (u) return "u:" + u; if (/^[a-z0-9]{8,32}$/.test(dev || "")) return "d:" + dev; throw new Error("Sign in or reload the page"); }
@@ -305,7 +345,7 @@ export class Store extends DurableObject {
     const users = await this.seatUsers(g);
     return { state: g.state, v: g.v, users, rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
   }
-  async gameSave(gid, state, baseV, seat, ep, notice, from, u) {
+  async gameSave(gid, state, baseV, seat, ep, notice, from, u, invite) {
     const cur = await this.kv.get("game:" + gid);
     if (cur && baseV !== cur.v) return { conflict: true, game: cur };
     let seats = {};
@@ -318,6 +358,10 @@ export class Store extends DurableObject {
     g.state = state; g.v = (g.v || 0) + 1; g.at = Date.now();
     if (ep && seat != null) g.seats[seat] = ep;
     if (u && seat != null && !g.users[seat] && !Object.values(g.users).includes(u)) g.users[seat] = u;
+    if (invite && u && seat != null && state.p.length === 2 && !g.users[1 - seat]) {
+      const meU = await this.kv.get("user:" + u), inv = String(invite).toLowerCase();
+      if (meU && (meU.friends || []).includes(inv) && inv !== u) g.users[1 - seat] = inv;
+    }
     // head-to-head: count each finished 1v1 between two accounts once
     if (!wasOver && !g.recorded && state.st === "over" && state.p.length === 2 && state.win != null && g.users[0] && g.users[1] && g.users[0] !== g.users[1]) {
       const W = g.users[state.win], L = g.users[1 - state.win], [x, y] = W < L ? [W, L] : [L, W];
@@ -418,6 +462,15 @@ export default {
       if (p === "/api/rate/bot" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateBot(me, String(b.lv || ""), String(b.rid || ""), !!b.won)); }
       if (p === "/api/rate/group" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateGroup(String(b.room || ""), me)); }
       if (p === "/api/room/claim" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.claimRoom(String(b.room || ""), String(b.uid || ""), me)); }
+      if (p.startsWith("/api/friends")) {
+        if (!me) return bad("signed out", 401);
+        if (req.method === "GET") return json(await st.friendsList(me));
+        const b = await body(req);
+        if (p === "/api/friends/request") return json(await st.friendRequest(me, b.name));
+        if (p === "/api/friends/respond") return json(await st.friendRespond(me, b.name, !!b.accept));
+        if (p === "/api/friends/remove") return json(await st.friendRemove(me, b.name));
+        return bad("not found", 404);
+      }
       if (p.startsWith("/api/fb/")) {
         const dev = url.searchParams.get("dev") || null;
         if (req.method === "POST") {
@@ -485,10 +538,10 @@ export default {
         const b = await body(req);
         if (gm[2]) return json(await st.gameSeat(gid, +b.seat, b.ep || null, me));
         if (!b.state || !Array.isArray(b.state.p) || !Array.isArray(b.state.ch)) return bad("bad state");
-        const r = await st.gameSave(gid, b.state, b.baseV ?? 0, b.seat == null ? null : +b.seat, b.ep || null, b.notice, b.from || null, me);
+        const r = await st.gameSave(gid, b.state, b.baseV ?? 0, b.seat == null ? null : +b.seat, b.ep || null, b.notice, b.from || null, me, b.invite || null);
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
-    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score/.test(m) ? 400 : 500); }
+    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you/.test(m) ? 400 : 500); }
   }
 };
