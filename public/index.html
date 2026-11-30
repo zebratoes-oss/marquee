@@ -448,8 +448,8 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <button class="link" id="addName">+ Add player</button>
   <div class="field hidden" id="lvBox"><label>Pick your opponent</label><div class="pgrid" id="lv"></div><p class="fine" id="personaKnows" style="margin:4px 0 0"></p><p class="fine" id="bestLine" style="margin:0"></p></div>
   <div class="field hidden" id="opBox"><label>Each chain starts with</label><div class="seg" id="opk"><button data-v="a" aria-pressed="true">An actor</button><button data-v="m">A movie</button><button data-v="r">Random</button></div></div>
-  <div class="field hidden" id="ltmBox"><label>Shot clock</label><div class="seg" id="ltm"><button data-v="0">Off</button><button data-v="60">1 min</button><button data-v="120" aria-pressed="true">2 min</button><button data-v="300">5 min</button></div><p class="fine" style="margin:6px 0 0">Each person's clock starts the moment they open your link, and reopening it doesn't reset it.</p></div>
-  <div class="field hidden" id="tmBox"><label>Shot clock per turn</label><div class="seg" id="tm"><button data-v="0" aria-pressed="true">Off</button><button data-v="30">30s</button><button data-v="60">60s</button><button data-v="90">90s</button></div></div>
+  <div class="field hidden" id="ltmBox"><label>Shot clock</label><div class="seg" id="ltm"><button data-v="0">Untimed</button><button data-v="60">1 min</button><button data-v="120" aria-pressed="true">2 min</button><button data-v="300">5 min</button></div><p class="fine" style="margin:6px 0 0">Each person's clock starts the moment they open your link, and reopening it doesn't reset it.</p></div>
+  <div class="field hidden" id="tmBox"><label>Shot clock per turn</label><div class="seg" id="tm"><button data-v="0" aria-pressed="true">Untimed</button><button data-v="30">30s</button><button data-v="60">60s</button><button data-v="90">90s</button></div></div>
   <div class="row" style="margin-top:16px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="startBtn">Start</button></div>
 </div></div></div>
 
@@ -530,7 +530,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div id="liveLobby" class="hidden">
     <p class="fine" style="text-align:center;margin:0">Room code</p><div class="code" id="lobbyCode"></div>
     <div class="note"><b>Players</b><div class="chips" id="lobbyPlayers"></div></div>
-    <div class="field" id="liveTmBox"><label>Shot clock</label><div class="seg" id="liveTm"><button data-v="0" aria-pressed="true">Off</button><button data-v="45">45s</button><button data-v="90">90s</button></div></div>
+    <div class="field" id="liveTmBox"><label>Shot clock</label><div class="seg" id="liveTm"><button data-v="0" aria-pressed="true">Untimed</button><button data-v="45">45s</button><button data-v="90">90s</button></div></div>
     <div class="row"><button class="btn" id="liveInvite">Copy invite</button><button class="btn primary" id="liveStart">Start game</button></div>
     <p class="fine" id="lobbyMsg"></p>
   </div>
@@ -748,7 +748,7 @@ function startQuickLink() {
 function firstMoveClock(s) {
   if (G.mode !== "link" || s.rd !== 1 || s.hs.length || s.ch.length || G.me !== s.tn) return "";
   const lv = Marquee.lives(s);
-  return `<div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Lives each: ${lv === 1 ? "sudden death, lose one round and you're out" : `lose a round, take a letter. Spell <b>${Marquee.lifeWord(s)}</b> and you're out`}.</div><div class="seg" id="lvSeg">${[1, 2, 3, 4, 5].map(v => `<button data-lives="${v}" aria-pressed="${lv === v}">${v}</button>`).join("")}</div></div><div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Shot clock (starts when your friend opens each link)</div><div class="seg" id="clkSeg">${[[0, "Off"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, l]) => `<button data-clk="${v}" aria-pressed="${s.tm === v}">${l}</button>`).join("")}</div></div>`;
+  return `<div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Lives each: ${lv === 1 ? "sudden death, lose one round and you're out" : `lose a round, take a letter. Spell <b>${Marquee.lifeWord(s)}</b> and you're out`}.</div><div class="seg" id="lvSeg">${[1, 2, 3, 4, 5].map(v => `<button data-lives="${v}" aria-pressed="${lv === v}">${v}</button>`).join("")}</div></div><div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Shot clock (starts when your friend opens each link, or play untimed)</div><div class="seg" id="clkSeg">${[[0, "Untimed"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, l]) => `<button data-clk="${v}" aria-pressed="${s.tm === v}">${l}</button>`).join("")}</div></div>`;
 }
 $("chain").addEventListener("click", e => {
   const lb = e.target.closest("[data-lives]");
