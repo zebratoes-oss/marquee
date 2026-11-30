@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="c111a3350b">
+<meta name="mq-build" content="86e88be038">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -2004,7 +2004,7 @@ function openLinks() {
   if (!DB) return;
   const n = todayN(), P = lkPuzzle(n); if (!P) return toast("Couldn't set up today's hole.");
   LK = { P, st: lkState(n), toB: lkBfs(P.b, 9) };
-  show("links"); scrollTo(0, 0); lkRender(); lkScene.attach(); lkScene.place(lkProgress(LK.st.path[LK.st.path.length - 1]), true);
+  show("links"); scrollTo(0, 0); lkRender(); lkScene.attach(); lkScene.restore(LK.st);
   if (!LK.st.done && !store.get("lkRulesSeen", false)) { store.set("lkRulesSeen", true); setTimeout(() => $("lkRules").click(), 400); }
 }
 function lkCur() { return LK.st.path[LK.st.path.length - 1]; }
@@ -2071,33 +2071,42 @@ function lkFinish(picked) {
   const st = LK.st; st.done = true; st.picked = !!picked; if (picked) st.pen += Math.max(0, LK.P.par + 4 - st.strokes - st.pen);
   lkSave(); lkRender();
   const dv = st.strokes + st.pen - LK.P.par;
+  if (picked) lkScene.pickUp();
   if (!picked) {
-    lkScene.holeOut(lkName(dv));
     fbAutoPost("links-" + LK.P.n, st.strokes + st.pen).then(p => { if (p && p.length) { st.fb = p; lkSave(); if (LK.st === st) lkRender(); } });
   }
 }
+// movies from the pin, from the best co-star in a movie you just named
+function lkMovieTogo(m) { let b = 99; for (const a of DB.castOf(m)) { const x = LK.toB.dist[a]; if (x >= 0 && x < b) b = x; } return b; }
 function lkPlay(idx) {
-  const st = LK.st; if (st.done) return;
-  const cur = lkCur(), need = cur[0] === "a" ? "m" : "a", key = need + idx;
+  const st = LK.st, P = LK.P; if (st.done) return;
+  const cur = lkCur(), need = cur[0] === "a" ? "m" : "a";
   if (st.path.some(it => it[0] === need && it[1] === idx)) return toast("Already in your path.");
   const ok = need === "m" ? DB.inMovie(cur[1], idx) >= 0 : DB.inMovie(idx, cur[1]) >= 0;
-  const before = lkProgress(cur);
-  if (!ok) {   // a missed putt: costs a stroke
-    st.pen++; lkSave(); lkRender(); lkScene.miss(before);
-    toast(need === "m" ? `${DB.aName[cur[1]]} isn't in ${DB.mTitle[idx]}. Penalty stroke.` : `${DB.aName[idx]} isn't in ${DB.mTitle[cur[1]]}. Penalty stroke.`);
-    if (st.strokes + st.pen >= LK.P.par + 6) lkFinish(true);
+  st.bx = st.bx || 0;
+  if (!ok) {   // a duffed shot: costs a stroke, the ball barely moves
+    st.pen++; st.bx = st.gr ? st.bx + (1 - st.bx) * 0.3 : Math.min(0.8, st.bx + 0.015);
+    lkSave(); lkRender(); lkScene.duff(st.bx, st.gr);
+    toast((st.gr ? "Yipped it. " : "Duffed it. ") + (need === "m" ? `${DB.aName[cur[1]]} isn't in ${DB.mTitle[idx]}.` : `${DB.aName[idx]} isn't in ${DB.mTitle[cur[1]]}.`) + " Penalty stroke.");
+    if (st.strokes + st.pen >= P.par + 6) setTimeout(() => lkFinish(true), 1400);
     return;
   }
   st.path.push([need, idx]);
   if (need === "m") {
     st.strokes++;
-    if (DB.inMovie(LK.P.b, idx) >= 0) { st.path.push(["a", LK.P.b]); lkScene.shot(before, 1, () => lkFinish(false)); lkSave(); lkRender(); return; }   // in the cup
-    if (st.strokes + st.pen >= LK.P.par + 6) { lkSave(); lkScene.shot(before, lkProgress(["m", idx])); return lkFinish(true); }
-    lkScene.shot(before, lkProgress(["m", idx]));
-  } else {
-    if (idx === LK.P.b) { lkSave(); return lkFinish(false); }
-    lkScene.place(lkProgress(["a", idx]));
+    if (DB.inMovie(P.b, idx) >= 0) {   // in the cup
+      st.path.push(["a", P.b]); const dv = st.strokes + st.pen - P.par;
+      lkSave(); lkRender(); lkScene.hole(lkName(dv), () => lkFinish(false)); return;
+    }
+    const r = lkMovieTogo(idx), green = st.gr || r <= 1 || st.strokes + st.pen >= P.par;
+    if (green && !st.gr) { st.gr = true; st.bx = 0.87 + Math.random() * 0.04; lkScene.approach(st.bx); }
+    else if (green) { st.mp = (st.mp || 0) + 1; st.bx = [0.93, 0.96, 0.9, 0.95][st.mp % 4]; lkScene.missPutt(st.bx, st.mp - 1); }
+    else { const tgt = 0.8 * (1 - (r - 1) / Math.max(1, P.par - 1)); st.bx = Math.min(0.8, Math.max(tgt, st.bx + 0.07)); lkScene.drive(st.bx); }
+    lkSave(); lkRender();
+    if (st.strokes + st.pen >= P.par + 6) setTimeout(() => lkFinish(true), 1800);
+    return;
   }
+  if (idx === P.b) { lkSave(); return lkFinish(false); }
   lkSave(); lkRender();
 }
 // ---- input with suggestions (a tap picks; scrolling never does)
@@ -2128,11 +2137,11 @@ $("lkPath").addEventListener("click", e => {
   const b = e.target.closest("[data-back]"); if (!b || LK.st.done) return; const i = +b.dataset.back;
   if (i === LK.st.path.length - 1) return;
   LK.st.path = LK.st.path.slice(0, i + 1).concat([]); // play on from that actor (strokes stay)
-  lkSave(); lkRender(); lkScene.place(lkProgress(lkCur())); lkq.focus();
+  lkSave(); lkRender(); lkq.focus();
 });
 $("lkPick").onclick = () => { if (!LK || LK.st.done) return; if ($("lkPick").dataset.armed) { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; return lkFinish(true); } $("lkPick").dataset.armed = "1"; $("lkPick").textContent = "Tap again to pick up (par + 4)"; setTimeout(() => { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; }, 3000); };
 $("lkBack").onclick = () => { $("lkPic").classList.add("hidden"); show("home"); refreshLinksCard(); refreshDailyCard(); };
-$("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a missed putt: <b>one penalty stroke</b>.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
+$("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a duffed shot: <b>one penalty stroke</b>.</li><li>Once you're on the green, every stroke that doesn't drop is a missed putt.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
 $("lkDone").addEventListener("click", async e => {
   if (e.target.id === "lkShare") { const P = LK.P, st = LK.st, tot = st.strokes + st.pen; const ok = await copyPlain(`Marquee Daily Links #${P.n}\n${DB.aName[P.a]} to ${DB.aName[P.b]}\n${st.picked ? "Picked up" : lkName(tot - P.par)}: ${tot} stroke${tot === 1 ? "" : "s"} (par ${P.par})\n${location.origin}`); toast(ok ? "Result copied" : "Couldn't copy"); }
   if (e.target.id === "lkPost") {
@@ -2296,70 +2305,130 @@ function refreshCxCard() {
   $("cxSub").textContent = st && !st.done && DB ? `Game in progress (${CX_LEVELS[st.level].name}). Tap to keep going.` : won ? `${won} solved so far. Easy, medium or hard. Just for fun, no rating.` : "Pick easy, medium or hard, then link two actors through their movies. Just for fun, no rating.";
 }
 /* ---- the pixel golf hole: tee on the left, pin on the right; the ball moves as you get closer */
-const LKP = 3, LKH_ = 64;
+const LKP = 3, LKH_ = 64, LK_GREEN = 0.84;
+/* The hole: tee on the left, cup on the right. The golfer walks up to his ball, swings for every movie you name,
+   chunks it on a wrong answer, and once he's on the green every extra stroke is a missed putt. */
 const lkScene = {
-  cv: null, c: null, raf: 0, t: 0, last: 0, ball: 0, anim: null, flag: 0, swing: 0, done: false, splash: null, conf: [],
-  attach() { this.cv = $("lkcv"); this.c = this.cv.getContext("2d"); this.done = false; this.conf = []; this.anim = null; if (!this.raf) { this.last = 0; this.raf = requestAnimationFrame(t => this.loop(t)); } },
+  cv: null, c: null, raf: 0, t: 0, last: 0, ball: 0, by: 0, gx: null, frame: "stand", q: [], cur: null, inCup: false, parts: [], conf: [],
+  attach() { this.cv = $("lkcv"); this.c = this.cv.getContext("2d"); this.q = []; this.cur = null; this.parts = []; this.conf = []; if (!this.raf) { this.last = 0; this.raf = requestAnimationFrame(t => this.loop(t)); } },
   W() { return Math.max(80, Math.round(this.cv.clientWidth / LKP)); },
-  xOf(p) { const W = this.W(); return 16 + p * (W - 34); },
-  place(p, instant) { if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) { this.ball = p; this.anim = null; return; } this.anim = { from: this.ball, to: p, t0: this.t, dur: 6, kind: "roll" }; },
-  shot(from, to, cb) { this.ball = from; this.swing = 6; this.anim = { from, to, t0: this.t + 2, dur: 10, kind: "shot", cb }; },
-  miss(at) { this.swing = 6; this.anim = { from: at, to: Math.min(0.97, at + 0.18), t0: this.t + 2, dur: 9, kind: "miss", back: at }; },
-  holeOut(name) { this.done = true; const b = $("lkBanner"); b.textContent = name + "!"; b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); for (let i = 0; i < 40; i++) this.conf.push({ x: this.xOf(1), y: 34, vx: (Math.random() - 0.5) * 3, vy: -1.5 - Math.random() * 2.5, c: ["#ffcf3f", "#ff4f7a", "#5fd2ff", "#ffffff"][i % 4], life: 26 }); },
+  xOf(p) { const W = this.W(); return 16 + Math.min(1.08, p) * (W - 34); },
+  stand() { return Math.round(this.xOf(Math.max(0, this.ball))) - 8; },
+  reduced() { return matchMedia("(prefers-reduced-motion: reduce)").matches; },
+  restore(st) {
+    this.ball = st.bx || 0; this.by = 0; this.inCup = !!(st.done && !st.picked);
+    this.frame = this.inCup ? "cheer" : st.done ? "sad" : "stand"; if (st.done && st.picked) this.ball = -1;
+    this.gx = this.inCup ? Math.round(this.xOf(1)) - 14 : this.stand(); this.q = []; this.cur = null;
+  },
+  say(txt, ms) { const b = $("lkBanner"); b.textContent = txt; b.classList.add("on"); clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.remove("on"), ms || 1100); },
+  push(a) { this.q.push(a); },
+  // ---- what the game asks for
+  drive(to) { this.swingTo("drive", to); },
+  approach(to) { this.swingTo("approach", to, "On the green"); },
+  missPutt(to, n) { this.swingTo("lip", to, ["Lipped out!", "Missed it!", "So close...", "Ugh. Missed.", "Three-putt city"][n % 5]); },
+  duff(to, green) { this.swingTo(green ? "yip" : "duff", to); },   // the toast says it
+  hole(name, cb) {
+    this.swingTo(this.ball >= LK_GREEN ? "sink" : "holein", 1, null, () => {
+      this.inCup = true; this.frame = "cheer"; this.say(name + "!", 2600);
+      for (let i = 0; i < 40; i++) this.conf.push({ x: this.xOf(1), y: 34, vx: (Math.random() - 0.5) * 3, vy: -1.5 - Math.random() * 2.5, c: ["#ffcf3f", "#ff4f7a", "#5fd2ff", "#ffffff"][i % 4], life: 26 });
+      if (cb) setTimeout(cb, 400);
+    });
+  },
+  pickUp() { this.push({ dur: 8, step: k => { this.frame = "sad"; if (k === 4) { this.ball = -1; this.say("Picked up", 1400); } } }); },
+  swingTo(kind, to, msg, done) {
+    const putt = this.ball >= LK_GREEN && kind !== "duff", R = this.reduced();
+    if (this.gx !== this.stand()) this.walk();
+    const from = this.ball, back = R ? 0 : putt ? 3 : 4;
+    const fly = R ? 1 : { drive: 12, approach: 12, holein: 13, duff: 6, yip: 6, lip: 16, sink: 12 }[kind];
+    this.push({ dur: back + 1 + fly + (R ? 0 : 3), step: k => {
+      if (k < back) { this.frame = putt ? "puttback" : "back"; return; }
+      if (k === back) { this.frame = kind === "duff" ? "chunk" : putt ? "putt" : "impact"; if (kind === "duff") this.dirt(); if (msg && kind !== "lip") this.say(msg); if (R && msg && kind === "lip") this.say(msg); return; }
+      const f = k - back - 1, u = Math.min(1, f / fly);
+      if (f <= fly) {
+        if (kind === "duff") this.frame = "chunk"; else this.frame = putt ? "puttthru" : "follow";
+        if (kind === "drive" || kind === "approach" || kind === "holein") { this.ball = from + (to - from) * u; this.by = Math.sin(u * Math.PI) * Math.min(24, 8 + Math.abs(to - from) * 40); }
+        else if (kind === "duff" || kind === "yip") { this.ball = from + (to - from) * (1 - Math.pow(1 - u, 2)); this.by = kind === "duff" ? Math.sin(u * Math.PI) * 2 : 0; }
+        else if (kind === "sink") { this.ball = from + (1 - from) * (1 - Math.pow(1 - u, 2)); this.by = 0; }
+        else if (kind === "lip") {   // rolls at the cup, catches the edge, spins out
+          if (u < 0.6) { const v = u / 0.6; this.ball = from + (1 - from) * (1 - Math.pow(1 - v, 1.6)); this.by = 0; }
+          else if (u < 0.72) { if (this.by === 0) this.say(msg); this.ball = 1; this.by = 1 + Math.sin((u - 0.6) / 0.12 * Math.PI) * 2; }
+          else { const v = (u - 0.72) / 0.28; this.ball = 1 + (to - 1) * (1 - Math.pow(1 - v, 2)); this.by = 0; }
+        }
+        if (f === fly) { this.ball = (kind === "holein" || kind === "sink") ? 1 : to; this.by = 0; if (kind === "holein" || kind === "sink") this.inCup = true; }
+        return;
+      }
+      this.frame = putt ? "putt" : "stand";
+    }, end: () => { if (done) done(); else this.walk(); } });
+  },
+  walk() {
+    this.push({ dur: 400, step: () => {
+      const tx = this.stand(); if (this.gx === tx) return true;
+      if (this.reduced()) { this.gx = tx; return true; }
+      this.gx += Math.sign(tx - this.gx) * Math.min(2, Math.abs(tx - this.gx)); this.frame = (this.t % 4 < 2) ? "walk1" : "walk2";
+    }, end: () => { this.frame = "stand"; } });
+  },
+  dirt() { const x = this.xOf(this.ball); for (let i = 0; i < 14; i++) this.parts.push({ x: x - 1 + Math.random() * 3, y: 42, vx: (Math.random() - 0.3) * 2.2, vy: -1 - Math.random() * 2.2, c: i % 3 ? "#7a5a32" : "#3d8f40", life: 10 + (i % 5) }); },
   loop(ts) {
     if (!this.cv || !this.cv.isConnected || $("links").classList.contains("hidden")) { this.raf = 0; return; }
     this.raf = requestAnimationFrame(t => this.loop(t));
     if (ts - this.last < 70) return; this.last = ts; this.t++;
-    const W = this.W(); if (this.cv.width !== W) { this.cv.width = W; this.cv.height = LKH_; }
+    const W = this.W(); if (this.cv.width !== W) { this.cv.width = W; this.cv.height = LKH_; if (!this.cur && !this.q.length && !this.inCup) this.gx = this.stand(); }
+    if (this.gx == null) this.gx = this.stand();
+    if (!this.cur && this.q.length) { this.cur = this.q.shift(); this.cur.k = 0; }
+    if (this.cur) { const a = this.cur, res = a.step(a.k); a.k++; if (res === true || a.k >= a.dur) { this.cur = null; if (a.end) a.end(); } }
     this.draw();
+  },
+  golfer(x, f) {
+    const c = this.c, G = 44, K = "#16110f", SK = "#f2d3b3", CAP = "#1f5eff", SH = "#ffffff", PA = "#2d2a3e", CL = "#9aa0aa", CH = "#d6dae0";
+    const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+    const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 1, 1, col); };
+    const hop = f === "cheer" && this.t % 8 < 4 ? -2 : 0, y = G - 1 + hop;
+    // legs and shoes
+    if (f === "walk1") { r(x - 3, y - 5, 2, 5, PA); r(x + 1, y - 5, 2, 4, PA); r(x - 4, y, 3, 1, K); r(x + 1, y - 1, 3, 1, K); }
+    else if (f === "walk2") { r(x - 1, y - 5, 2, 5, PA); r(x, y - 5, 2, 5, PA); r(x - 2, y, 3, 1, K); r(x, y, 3, 1, K); }
+    else { r(x - 2, y - 5, 2, 5, PA); r(x + 1, y - 5, 2, 5, PA); r(x - 3, y, 3, 1, K); r(x + 1, y, 3, 1, K); }
+    // body and head (leans over the ball to address it or putt)
+    const lean = ["stand", "impact", "chunk", "putt", "puttback", "puttthru", "back"].includes(f) ? 1 : 0, sad = f === "sad" ? 1 : 0;
+    r(x - 2 + lean, y - 10, 5, 5, SH); r(x - 2 + lean, y - 6, 5, 1, "#e6e6e6");
+    r(x - 2 + lean, y - 14 + sad, 4, 4, SK); r(x - 2 + lean, y - 15 + sad, 5, 2, CAP); r(x + 3 + lean, y - 14 + sad, 2, 1, CAP); r(x + 1 + lean, y - 12 + sad, 1, 1, K);
+    // arms and club
+    const hx = x + 2 + lean, hy = y - 7;
+    switch (f) {
+      case "back": r(x - 2, y - 12, 2, 3, SK); line(x - 2, y - 12, x - 9, y - 18, CL); r(x - 10, y - 19, 2, 2, CH); break;
+      case "follow": r(x + 2, y - 12, 2, 3, SK); line(x + 3, y - 12, x - 3, y - 19, CL); r(x - 4, y - 20, 2, 2, CH); break;
+      case "puttback": r(hx, hy, 2, 3, SK); line(hx + 1, hy + 2, hx + 2, y - 1, CL); r(hx + 1, y - 1, 3, 1, CH); break;
+      case "puttthru": r(hx, hy, 2, 3, SK); line(hx + 1, hy + 2, hx + 6, y - 1, CL); r(hx + 5, y - 1, 3, 1, CH); break;
+      case "chunk": r(hx, hy, 2, 3, SK); line(hx + 1, hy + 2, x + 6, y + 1, CL); r(x + 5, y + 1, 3, 2, "#7a5a32"); break;
+      case "cheer": r(x - 4, y - 16, 1, 6, SK); r(x + 4, y - 16, 1, 6, SK); line(x + 4, y - 16, x + 8, y - 22, CL); r(x + 8, y - 23, 2, 2, CH); break;
+      case "sad": r(hx - 1, hy + 1, 2, 3, SK); line(hx, hy + 3, x + 4, y, CL); break;
+      case "walk1": case "walk2": r(x, y - 10, 2, 3, SK); line(x + 1, y - 11, x - 5, y - 15, CL); r(x - 6, y - 16, 2, 2, CH); break;
+      default: r(hx, hy, 2, 3, SK); line(hx + 1, hy + 2, x + 6, y - 1, CL); r(x + 5, y, 3, 1, CH);   // address, impact, putt
+    }
   },
   draw() {
     const c = this.c, W = this.cv.width, H = LKH_, t = this.t, G = 44, r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
     c.imageSmoothingEnabled = false;
-    // sky, sun, drifting clouds
     ["#6ec3ff", "#8fd3ff", "#b6e4ff", "#d8f2ff"].forEach((col, i) => r(0, i * 9, W, 10, col));
     r(W - 26, 6, 8, 8, "#fff4b0"); r(W - 27, 7, 10, 6, "#fff4b0"); r(W - 25, 5, 6, 10, "#fff4b0");
     for (let i = 0; i < 4; i++) { const x = ((i * 47 + t * 0.4) % (W + 30)) - 20, y = 6 + (i % 2) * 8; r(x, y, 14, 3, "#ffffff"); r(x + 3, y - 2, 8, 2, "#ffffff"); }
-    // tree line and far hills
     for (let x = 0; x < W; x++) { const h = 4 + Math.round(3 * (0.5 + 0.5 * Math.sin(x / 7)) + 2 * (0.5 + 0.5 * Math.sin(x / 3.1))); r(x, G - 6 - h, 1, h, "#2e7d32"); }
     for (let x = 0; x < W; x += 9) { r(x + 2, G - 14 - (x % 4), 5, 6, "#1b5e20"); r(x + 4, G - 8, 1, 3, "#5d4037"); }
-    // fairway with mowing stripes, rough at the bottom
     r(0, G - 6, W, H - G + 6, "#4caf50");
     for (let x = 0; x < W; x += 12) r(x, G - 6, 6, 12, "#5cc560");
     r(0, G + 6, W, H - G - 6, "#3d8f40");
     for (let x = 0; x < W; x += 3) r(x + (x % 2), G + 8 + (x % 5), 1, 1, "#2f7a33");
-    // tee box, bunker, pond, green
-    const tee = this.xOf(0), pin = this.xOf(1);
+    const tee = this.xOf(0), pin = this.xOf(1), gs = this.xOf(LK_GREEN) - 4;
     r(tee - 8, G - 3, 16, 4, "#7ed957"); r(tee - 7, G - 4, 1, 2, "#ffffff"); r(tee + 6, G - 4, 1, 2, "#ffffff");
-    const bx = Math.round(tee + (pin - tee) * 0.38); r(bx - 9, G, 18, 3, "#e8d48a"); r(bx - 7, G - 1, 14, 1, "#f2e3a6"); r(bx - 9, G + 3, 18, 1, "#cdb46a");
-    const px = Math.round(tee + (pin - tee) * 0.64); r(px - 11, G + 1, 22, 4, "#2f8fe0"); r(px - 9, G, 18, 1, "#5fb4ff"); for (let i = 0; i < 3; i++) r(px - 8 + ((t + i * 5) % 16), G + 2, 2, 1, "#bfe6ff");
-    r(pin - 14, G - 4, 28, 5, "#86e06a"); r(pin - 12, G - 5, 24, 1, "#9aec80");
+    const bk = Math.round(tee + (pin - tee) * 0.36); r(bk - 9, G, 18, 3, "#e8d48a"); r(bk - 7, G - 1, 14, 1, "#f2e3a6"); r(bk - 9, G + 3, 18, 1, "#cdb46a");
+    const pd = Math.round(tee + (pin - tee) * 0.62); r(pd - 11, G + 1, 22, 4, "#2f8fe0"); r(pd - 9, G, 18, 1, "#5fb4ff"); for (let i = 0; i < 3; i++) r(pd - 8 + ((t + i * 5) % 16), G + 2, 2, 1, "#bfe6ff");
+    r(gs, G - 4, pin + 14 - gs, 5, "#86e06a"); r(gs + 2, G - 5, pin + 10 - gs, 1, "#9aec80");
     r(pin - 1, G - 2, 3, 2, "#16110f");
-    // flag (waves)
     r(pin, G - 26, 1, 24, "#f4f0ea"); const fw = t % 6 < 3; r(pin + 1, G - 26, 8, 5, "#e8423b"); r(pin + 1 + (fw ? 7 : 6), G - 25, 2, 3, "#e8423b"); r(pin + 1, G - 26, 8, 1, "#ff7a6b");
-    // golfer at the tee: swings on each stroke
-    const gx = Math.round(tee - 12), gy = G - 15; const K = "#16110f";
-    r(gx + 2, gy, 4, 4, "#f2d3b3"); r(gx + 1, gy - 1, 6, 2, "#1f5eff"); r(gx + 6, gy - 1, 2, 1, "#1f5eff");
-    r(gx + 2, gy + 4, 4, 6, "#ffffff"); r(gx + 2, gy + 10, 2, 5, "#2d2a3e"); r(gx + 4, gy + 10, 2, 5, "#2d2a3e"); r(gx + 1, gy + 14, 3, 1, K); r(gx + 4, gy + 14, 3, 1, K);
-    if (this.swing > 3) { r(gx - 3, gy - 6, 1, 10, "#9aa0aa"); r(gx - 4, gy - 7, 2, 2, "#9aa0aa"); } else { r(gx + 6, gy + 6, 1, 9, "#9aa0aa"); r(gx + 6, gy + 14, 3, 1, "#9aa0aa"); }
-    if (this.swing > 0) this.swing--;
-    // the ball
-    let bp = this.ball, by = G - 4, hide = false;
-    if (this.anim) {
-      const a = this.anim, k = Math.max(0, Math.min(1, (t - a.t0) / a.dur));
-      bp = a.from + (a.to - a.from) * k;
-      if (a.kind === "shot" || a.kind === "miss") by = G - 4 - Math.sin(k * Math.PI) * 22 * Math.max(0.35, Math.abs(a.to - a.from) * 2.2);
-      if (k >= 1) {
-        if (a.kind === "miss") { this.splash = { x: this.xOf(a.to), t: t }; this.ball = a.back; this.anim = { from: a.back, to: a.back, t0: t + 4, dur: 1, kind: "roll" }; }
-        else { this.ball = a.to; const cb = a.cb; this.anim = null; if (cb) setTimeout(cb, 120); }
-      }
-    }
-    if (this.done && !this.anim) hide = true;
-    const ballX = this.xOf(bp);
-    if (!hide) { r(ballX - 1, G - 2, 3, 1, "#00000033"); r(ballX - 1, Math.round(by) - 1, 3, 3, "#ffffff"); r(ballX - 1, Math.round(by) - 1, 1, 1, "#d9d9d9"); }
-    // splash / sand puff for a miss
-    if (this.splash && t - this.splash.t < 6) { const k = t - this.splash.t; for (let i = 0; i < 6; i++) r(this.splash.x - 4 + i * 1.6, G - 2 - (k * (1 + (i % 3))) % 8, 1, 2, "#bfe6ff"); }
-    // confetti for holing out
+    // the ball, then the golfer in front of it
+    if (!this.inCup && this.ball >= 0) { const x = this.xOf(this.ball), y = G - 3 - this.by; if (this.by > 1) r(x - 1, G - 2, 3, 1, "#00000033"); r(x - 1, Math.round(y), 2, 2, "#ffffff"); r(x, Math.round(y), 1, 1, "#d9d9d9"); }
+    const idle = this.frame === "stand" && !this.cur && t % 40 < 4 ? (t % 40 < 2 ? "puttback" : "puttthru") : this.frame;   // a little waggle while he waits
+    this.golfer(this.gx == null ? this.stand() : this.gx, idle);
+    this.parts = this.parts.filter(p => p.life-- > 0); for (const p of this.parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.35; r(p.x, p.y, 1, 1, p.c); }
     this.conf = this.conf.filter(p => p.life-- > 0); for (const p of this.conf) { p.x += p.vx; p.y += p.vy; p.vy += 0.25; r(p.x, p.y, 1, 1, p.c); }
     c.fillStyle = "rgba(0,0,0,.06)"; for (let y = 0; y < H; y += 2) c.fillRect(0, y, W, 1);
   }
@@ -2374,7 +2443,7 @@ function lkMini() {
   r(W - 26, 18, 20, 3, "#86e06a"); r(W - 16, 6, 1, 13, "#f4f0ea"); r(W - 15, 6, 6, 4, "#e8423b"); r(W - 17, 19, 3, 2, "#16110f");
   r(40, 21, 16, 2, "#e8d48a"); r(66, 22, 18, 3, "#2f8fe0");
   const n = todayN(), st = lkSaved(n), P = lkPuzzle(n);
-  let p = 0; if (st && P) { if (st.done && !st.picked) p = 1; else { const toB = lkBfs(P.b, 6); const cur = st.path[st.path.length - 1]; const d = cur[0] === "a" ? toB.dist[cur[1]] : 9; p = d >= 0 && d < 9 ? Math.max(0, 1 - d / P.par) : 0; } }
+  const p = st && P ? (st.done && !st.picked ? 1 : Math.min(1, st.bx || 0)) : 0;
   const bx = Math.round(10 + p * (W - 26 - 10)); if (!(st && st.done && !st.picked)) { r(bx, 18, 2, 2, "#ffffff"); }
 }
 /* ---------------- Badass Movie Of The Month (edit public/data/motm.json) */
