@@ -202,13 +202,18 @@
     const g = { v: 1, p: names.slice(), l: names.map(() => 0), tn: op, st: "play", ch: [], cb: [], op, rd: 1,
       cg: null, sk: 0, lr: null, hs: [], win: null, mv: names.map(() => 0), fu: {}, rally: !!opts.rally, stumps: 0, ru: [], bot: opts.bot || null, tm: opts.timer || 0,
       sm: ["a", "m", "r"].includes(opts.start) ? opts.start : "a" };
+    if (opts.lives && opts.lives !== MAX_LETTERS) g.lv = Math.max(1, Math.min(5, opts.lives | 0));
     g.k0 = rollK0(g);
     return g;
   }
   // What a fresh chain opens with: an actor, a movie, or a coin flip each round.
   function rollK0(s) { return s.sm === "r" ? (Math.random() < 0.5 ? "a" : "m") : (s.sm === "m" ? "m" : "a"); }
   const clone = s => JSON.parse(JSON.stringify(s));
-  const alive = (s, i) => s.l[i] < MAX_LETTERS;
+  // Lives per player: 3 by default (C-U-T); 1v1 games can pick 1 to 5, each with its own word.
+  const LIFE_WORDS = { 1: "X", 2: "NO", 3: "CUT", 4: "FLOP", 5: "BOOED" };
+  const lives = s => (s && s.lv) || MAX_LETTERS;
+  const lifeWord = s => LIFE_WORDS[lives(s)] || LETTERS;
+  const alive = (s, i) => s.l[i] < lives(s);
   function nextAlive(s, i) {
     for (let k = 1; k <= s.p.length; k++) { const j = (i + k) % s.p.length; if (alive(s, j)) return j; }
     return i;
@@ -659,7 +664,7 @@
     return s;
   }
 
-  root.Marquee = { TIERS, ERAS, DAILY_TURNS, rarity, salience, dailyNumber, dailyDate, newDaily, eraFor, dailyScore, LETTERS, MAX_LETTERS, MAX_STRIKES, PERSONAS, persona, line, knowledge, resetKnowledge, GENRES, TAGS, norm, buildDB, newGame, needKind, options,
+  root.Marquee = { TIERS, ERAS, DAILY_TURNS, rarity, salience, dailyNumber, dailyDate, newDaily, eraFor, dailyScore, LETTERS, MAX_LETTERS, LIFE_WORDS, lives, lifeWord, MAX_STRIKES, PERSONAS, persona, line, knowledge, resetKnowledge, GENRES, TAGS, norm, buildDB, newGame, needKind, options,
     rankOptions, check, play, strike, challenge, concede, timeout, missed, botTurn, botOptions, itemIdx,
     nextAlive, encode, decode, toB62, fromB62 };
 })(typeof window !== "undefined" ? window : globalThis);

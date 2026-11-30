@@ -312,7 +312,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <li><b>One movie per franchise per game:</b> once anyone plays a Twilight movie, no other Twilight movie can be used for the rest of the game. Sequels, prequels and spin-offs all count.</li>
         <li><b>Challenge:</b> on your turn, instead of answering, bet that the player before you couldn't continue the chain themselves. They must name a valid next link. If they can, you lose the round. If they can't, they do.</li>
         <li>Three wrong guesses in one turn, giving up, or running out the clock also loses the round.</li>
-        <li>Lose a round, take a letter. Spell <b>C-U-T</b> and you're cut. Last one standing wins.</li>
+        <li>Lose a round, take a letter. Spell <b>C-U-T</b> and you're cut. Last one standing wins. In 1v1 you can pick 1 to 5 lives before your first move.</li>
         <li>IMDb's cast lists are the referee. After every round you see what you could have said.</li>
       </ol>
     </details>
@@ -597,7 +597,7 @@ $("startBtn").onclick = () => {
     s = Marquee.newGame([names[0], p.emoji + " " + p.name], { bot: { i: 1, lv: p.id }, timer, start });
     G.quip = Marquee.line(p.id, "hi");
   }
-  else s = Marquee.newGame(names, { timer });
+  else s = Marquee.newGame(names, { timer, lives: setupMode === "link" ? store.get("linkLives", 3) : 3 });
   if (setupMode === "link") { s.gid = newGid(); setLinkMe(s, 0); }
   sheet("setup", false);
   startGame(setupMode === "rally" ? "bot" : setupMode, s);
@@ -632,16 +632,19 @@ $("nameInp").addEventListener("keydown", e => { if (e.key === "Enter") finishNam
 function startQuickLink() {
   const me = myName();
   if (!me) return askName("What's your name?", "Your opponent sees this in the texts. You only set it once.", v => { if (!v) store.set("myName", "Player 1"); startQuickLink(); });
-  const s = Marquee.newGame([me, FRIEND], { timer: store.get("linkClock", 120) });
+  const s = Marquee.newGame([me, FRIEND], { timer: store.get("linkClock", 120), lives: store.get("linkLives", 3) });
   s.gid = newGid(); setLinkMe(s, 0); G.gv = 0; G.fromGid = null;
   startGame("link", s);
   toast("You go first: name any actor, then send the link");
 }
 function firstMoveClock(s) {
   if (G.mode !== "link" || s.rd !== 1 || s.hs.length || s.ch.length || G.me !== s.tn) return "";
-  return `<div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Shot clock (starts when your friend opens each link)</div><div class="seg" id="clkSeg">${[[0, "Off"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, l]) => `<button data-clk="${v}" aria-pressed="${s.tm === v}">${l}</button>`).join("")}</div></div>`;
+  const lv = Marquee.lives(s);
+  return `<div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Lives each: ${lv === 1 ? "sudden death, lose one round and you're out" : `lose a round, take a letter. Spell <b>${Marquee.lifeWord(s)}</b> and you're out`}.</div><div class="seg" id="lvSeg">${[1, 2, 3, 4, 5].map(v => `<button data-lives="${v}" aria-pressed="${lv === v}">${v}</button>`).join("")}</div></div><div style="margin-top:12px"><div class="fine" style="margin-bottom:6px">Shot clock (starts when your friend opens each link)</div><div class="seg" id="clkSeg">${[[0, "Off"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, l]) => `<button data-clk="${v}" aria-pressed="${s.tm === v}">${l}</button>`).join("")}</div></div>`;
 }
 $("chain").addEventListener("click", e => {
+  const lb = e.target.closest("[data-lives]");
+  if (lb && G.s) { const v = +lb.dataset.lives; if (v === 3) delete G.s.lv; else G.s.lv = v; store.set("linkLives", v); G.lastTn = null; render(); return; }
   const b = e.target.closest("[data-clk]"); if (!b || !G.s) return;
   G.s.tm = +b.dataset.clk; store.set("linkClock", G.s.tm); G.lastTn = null; render();
 });
@@ -705,7 +708,7 @@ function render() {
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.75">🎟️ Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
-  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.MAX_LETTERS ? " out" : ""}"><span class="nm">${esc(name)}</span><span class="cut">${[...Marquee.LETTERS].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
+  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"><span class="nm">${esc(name)}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
   // last round summary
   $("lastRound").innerHTML = s.lr ? roundNote(s.lr) : "";
   $("chain").innerHTML = s.ch.length ? s.ch.map((it, i) => stubHTML(it, s.cb[i])).join("")
@@ -728,7 +731,7 @@ function whyText(lr) {
     "challenge-failed": `${s.p[lr.by]} challenged ${s.p[lr.on]}, who couldn't answer.` }[lr.why] || "";
 }
 function roundNote(lr) {
-  const s = G.s, letter = Marquee.LETTERS[Math.min(s.l[lr.loser], Marquee.MAX_LETTERS) - 1] || "";
+  const s = G.s, letter = Marquee.lifeWord(s)[Math.min(s.l[lr.loser], Marquee.lives(s)) - 1] || "";
   const miss = Marquee.missed(DB, lr);
   let extra = "";
   if (lr.why === "challenge-answered") {
@@ -739,7 +742,7 @@ function roundNote(lr) {
   } else if (lr.ch.length) extra = `<div class="fine">There was no valid answer — a true dead end.</div>`;
   if (s.daily && lr.why === "wrap") return "";
   if (s.rally) return `<div class="note end"><h3>${lr.loser === 1 ? (s.daily ? "The Usher is stumped! Keep going: start a new chain with any actor." : "The Usher is stumped! The rally goes on. Start a new chain.") : s.daily ? "Run over" : "Rally over"}</h3><div class="fine">${esc(whyText(lr))}${lr.ch.length ? " Chain reached " + lr.ch.length + "." : ""}</div>${extra}</div>`;
-  return `<div class="note end"><h3>Round ${lr.rd}: ${esc(s.p[lr.loser])} takes ${letter ? "a " + letter : "a letter"}${s.l[lr.loser] >= Marquee.MAX_LETTERS ? " and is cut" : ""}</h3><div class="fine">${esc(whyText(lr))}${lr.ch.length ? " Chain reached " + lr.ch.length + "." : ""}</div>${extra}</div>`;
+  return `<div class="note end"><h3>Round ${lr.rd}: ${esc(s.p[lr.loser])} takes ${letter ? "a " + letter : "a letter"}${s.l[lr.loser] >= Marquee.lives(s) ? " and is cut" : ""}</h3><div class="fine">${esc(whyText(lr))}${lr.ch.length ? " Chain reached " + lr.ch.length + "." : ""}</div>${extra}</div>`;
 }
 function promptText() {
   const s = G.s, kind = Marquee.needKind(s), name = esc(s.p[s.tn]);
@@ -882,7 +885,7 @@ $("foldBtn").onclick = () => { if (myTurn()) commit(Marquee.concede(DB, G.s)); }
 $("rematch").onclick = () => {
   if (G.s && G.s.daily) { openDaily(); return; }
   const s = G.s, loserLast = s.hs.length ? s.hs[s.hs.length - 1].l : 0;
-  const ns = Marquee.newGame(s.p, { bot: s.bot, timer: s.tm, opener: s.bot ? 0 : loserLast, rally: s.rally, start: s.sm });
+  const ns = Marquee.newGame(s.p, { bot: s.bot, timer: s.tm, opener: s.bot ? 0 : loserLast, rally: s.rally, start: s.sm, lives: s.lv });
   if (s.rally) G.quip = Marquee.line("rally", "hi");
   if (G.mode === "live") return liveWrite(ns);
   if (G.mode === "link") { G.fromGid = s.gid; ns.gid = newGid(); setLinkMe(ns, G.me == null ? 0 : G.me); G.gv = 0; }
@@ -890,7 +893,7 @@ $("rematch").onclick = () => {
   if (G.mode === "link" && ns.tn !== G.me) { G.awaitingSend = true; renderDock(); openSend(null); }
 };
 $("shareRes").onclick = async () => {
-  const s = G.s, txt = `Marquee — ${s.p[s.win]} won · ${s.hs.length} rounds · longest chain ${Math.max(0, ...s.hs.map(h => h.n))}\n` + s.p.map((n, i) => `${n}: ${Marquee.LETTERS.slice(0, s.l[i]) || "clean"}`).join(" · ");
+  const s = G.s, txt = `Marquee — ${s.p[s.win]} won · ${s.hs.length} rounds · longest chain ${Math.max(0, ...s.hs.map(h => h.n))}\n` + s.p.map((n, i) => `${n}: ${Marquee.lifeWord(s).slice(0, s.l[i]) || "clean"}`).join(" · ");
   try { await navigator.clipboard.writeText(txt); toast("Result copied"); } catch { toast(txt); }
 };
 
@@ -990,12 +993,12 @@ function packLink(s) {
   return ["2", s.gid || "", b62enc(s.p.join("\n")), s.l.join(""), s.tn, ST[s.st] || "p", chainStr(s.ch), s.cb.join(""), s.op, s.rd,
     s.cg ? "" + s.cg.by + s.cg.on : "", s.sk || 0, n(s.win), (s.mv || []).join("X"),
     Object.values(s.fu || {}).map(k => k.slice(1)).join("X"), (s.hs || []).map(h => h.l + (WHY[h.why] || "x") + h.n).join("X"),
-    s.tm || 0, s.sm || "a", s.k0 || "a", lrs].join("-").replace(/-+$/, "");   // no trailing hyphens: chat apps can cut them off
+    s.tm || 0, s.sm || "a", s.k0 || "a", lrs, s.lv || ""].join("-").replace(/-+$/, "");   // no trailing hyphens: chat apps can cut them off
 }
 function unpackLink(code) {
   const f = code.replace(/[^A-Za-z0-9-].*$/, "").split("-");
   if (f[0] !== "2" || f.length < 10) throw new Error("bad link");
-  while (f.length < 20) f.push("");
+  while (f.length < 21) f.push("");
   const names = b62dec(f[2]).split("\n"), digits = x => [...(x || "")].map(Number);
   const s = Marquee.newGame(names, { timer: +f[16] || 0, start: f[17] || "a" });
   s.gid = f[1] || undefined; s.l = digits(f[3]); s.tn = +f[4]; s.st = STR[f[5]] || "play";
@@ -1005,7 +1008,7 @@ function unpackLink(code) {
   s.fu = {};
   for (const id of f[14] ? f[14].split("X") : []) { const i = DB.mById.get(id); if (i != null && DB.mFr[i]) s.fu[DB.mFr[i]] = "m" + id; }
   s.hs = (f[15] ? f[15].split("X") : []).map(x => { const m = /^(\d+)([a-z])(\d+)$/.exec(x) || []; return { l: +m[1], why: WHYR[m[2]] || m[2], n: +m[3] }; });
-  s.k0 = f[18] === "m" ? "m" : "a";
+  s.k0 = f[18] === "m" ? "m" : "a"; if (+f[20] >= 1 && +f[20] <= 5) s.lv = +f[20];
   if (f[19]) {
     const L = f[19].split("Y"), lfu = Object.assign({}, s.fu), cur = new Set(s.ch);
     for (const k of Object.keys(lfu)) if (cur.has(lfu[k])) delete lfu[k];   // franchises as they stood when that round ended
@@ -1097,7 +1100,7 @@ async function buildNotice(prev, s) {
     else {
       const k = Marquee.needKind(s);
       if (!s.ch.length) body = `Your move: open round ${s.rd} with any ${k === "m" ? "movie" : "actor"}.`;
-      else { const l = s.ch[s.ch.length - 1], li = Marquee.itemIdx(DB, l); body = (s.st === "chal" ? "You've been challenged: " : "Your move: ") + (k === "m" ? "a movie with " + DB.aName[li] : "an actor in " + DB.mTitle[li]) + (s.tm ? ` (${s.tm >= 60 ? s.tm / 60 + " min" : s.tm + "s"} clock)` : ""); }
+      else { const l = s.ch[s.ch.length - 1], li = Marquee.itemIdx(DB, l); body = (s.st === "chal" ? "You've been challenged: " : "Your move: ") + (k === "m" ? "a movie with " + DB.aName[li] : "an actor in " + DB.mTitle[li]) + (s.tm ? ` (${s.tm >= 60 ? s.tm / 60 + " min" : s.tm + "s"} clock)` : "") + (s.rd === 1 && !s.hs.length && s.lv ? (s.lv === 1 ? " Sudden death: one life each." : ` ${s.lv} lives each.`) : ""); }
     }
   } catch (e) {}
   return { notice: { title, body } };
@@ -1275,7 +1278,8 @@ async function openSend(prev) {
     return `${lead}our move: ${k === "m" ? "a movie with " + DB.aName[li] : "an actor in " + DB.mTitle[li]}.`;
   })();
   const clock = s.tm && s.st !== "over" ? ` (${s.tm >= 60 ? s.tm / 60 + " min" : s.tm + "s"} clock)` : "";
-  const msg = `🎬 Marquee${prev ? ": " + describeMove(prev, s) : ""}\n${ask}${clock}`;
+  const livesNote = s.lv && s.rd === 1 && !s.hs.length && s.st !== "over" ? (s.lv === 1 ? " Sudden death: one life each." : ` ${s.lv} lives each.`) : "";
+  const msg = `🎬 Marquee${prev ? ": " + describeMove(prev, s) : ""}\n${ask}${clock}${livesNote}`;
   if (saved) G.awaitingSend = false;
   $("sendLead").textContent = saved
     ? (alertsOn() ? "Saved. If they've turned on alerts, they just got a notification. First move of a new game? Send them this link once." : "Saved. Send this link so they know it's their turn. Turn on alerts and you'll get pinged when they go.")
