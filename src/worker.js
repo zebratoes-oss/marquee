@@ -260,15 +260,15 @@ export class Store extends DurableObject {
   }
   async fbPost(codes, lv, score, u, dev) {
     const mid = this.fbMid(u, dev); score = Math.floor(+score);
-    const dm = /^daily-(\d{1,5})$/.exec(lv || "");
+    const dm = /^(daily|links)-(\d{1,5})$/.exec(lv || ""), low = /^links-/.test(lv || "");
     if (!(lv === "rally" || dm) || !Number.isFinite(score) || score < 0 || score > 10000) throw new Error("bad score");
     const out = [];
     for (const code of [...new Set((codes || []).map(c => String(c).toUpperCase()))].slice(0, 20)) {
       const b = await this.kv.get("fb:" + code); if (!b || !b.members[mid]) continue;
       const k = "fbs:" + code + ":" + lv + ":" + mid, cur = await this.kv.get(k);
-      if (!cur || score > cur.score) await this.kv.put(k, { score, at: Date.now() });
+      if (!cur || (low ? score < cur.score : score > cur.score)) await this.kv.put(k, { score, at: Date.now() });
       const rows = await this.fbRows(code, lv, b);
-      out.push({ code, name: b.name, rank: rows.findIndex(r => r.mid === mid) + 1, of: rows.length, best: Math.max(score, cur ? cur.score : 0) });
+      out.push({ code, name: b.name, rank: rows.findIndex(r => r.mid === mid) + 1, of: rows.length, best: cur ? (low ? Math.min(score, cur.score) : Math.max(score, cur.score)) : score });
     }
     return { posted: out };
   }
@@ -283,7 +283,8 @@ export class Store extends DurableObject {
     } else {
       for (const [k, v] of await this.kv.list({ prefix: "fbs:" + code + ":" + lv + ":" })) { const mid = k.slice(("fbs:" + code + ":" + lv + ":").length); if (b.members[mid]) rows.push(Object.assign({ mid, score: v.score, at: v.at }, await who(mid))); }
     }
-    rows.sort((x, y) => y.score - x.score || (x.at || 0) - (y.at || 0));
+    const low = /^links-/.test(lv || "");
+    rows.sort((x, y) => (low ? x.score - y.score : y.score - x.score) || (x.at || 0) - (y.at || 0));
     return rows;
   }
   async fbView(code, lv, u, dev) {
@@ -496,7 +497,7 @@ export default {
         }
         if (p === "/api/fb/mine") return json(me ? await st.fbMine(me) : []);
         const fm = /^\/api\/fb\/([A-Z0-9]{5})$/.exec(p);
-        if (fm) { const lv = url.searchParams.get("lv") || "rally"; if (!/^(rally|season|daily-\d{1,5})$/.test(lv)) return bad("bad board"); const r = await st.fbView(fm[1], lv, me, dev); return r ? json(r) : bad("No board with that code", 404); }
+        if (fm) { const lv = url.searchParams.get("lv") || "rally"; if (!/^(rally|season|(daily|links)-\d{1,5})$/.test(lv)) return bad("bad board"); const r = await st.fbView(fm[1], lv, me, dev); return r ? json(r) : bad("No board with that code", 404); }
         return bad("not found", 404);
       }
       if (p === "/api/top") return json(await st.top(Math.min(100, +url.searchParams.get("n") || 25), me, url.searchParams.get("friends") === "1"));

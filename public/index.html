@@ -292,6 +292,37 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .lb.rk{counter-reset:r 3}
 .rkme{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 10%,var(--card));cursor:pointer}
 .rkme b.n{font:400 22px/1 "Bebas Neue",sans-serif;color:var(--blue-ink)}.rkme .rr{font:400 24px/1 "Bebas Neue",sans-serif}
+/* ---- Daily Links (golf) */
+.linkscard{position:relative;display:grid;gap:6px;text-align:left;border:3px solid #7fd34e;border-radius:22px;padding:44px 18px 18px;background:radial-gradient(120% 90% at 0 0,#14532d,#06210f 65%);color:#eaffdc!important;box-shadow:0 6px 0 #2f7a1f,0 14px 30px #0005;transition:transform .08s,box-shadow .08s;overflow:hidden;cursor:pointer;font:inherit}
+.linkscard:active{transform:translateY(4px);box-shadow:0 2px 0 #2f7a1f}
+.lk-mini{position:absolute;left:0;top:0;width:100%;height:34px;image-rendering:pixelated}
+.linkscard b{font:400 clamp(36px,10vw,50px)/1 "Limelight","Bebas Neue",serif;color:#eaffdc;text-shadow:0 0 12px #7fd34e66}
+.linkscard .dc-sub{color:#cdeebd}
+.lk-tag{background:#7fd34e!important;color:#06210f!important}
+.lk-pill{background:linear-gradient(#a6f06c,#62bf35)!important;color:#06210f!important;box-shadow:0 4px 0 #2f7a1f!important}
+#links .lk-wrap{padding:10px 12px 20px;overflow:auto}
+.lk-stage{position:relative;border-radius:16px;overflow:hidden;border:3px solid #16110f;box-shadow:0 6px 0 #16110f33}
+#lkcv{display:block;width:100%;height:192px;image-rendering:pixelated;background:#8fd3ff}
+.lk-banner{position:absolute;left:50%;top:14px;transform:translateX(-50%) scale(.6);font:400 34px/1 "Bebas Neue",sans-serif;letter-spacing:.06em;color:#fff;text-shadow:3px 3px 0 #16110f;opacity:0;pointer-events:none;white-space:nowrap;transition:transform .25s,opacity .25s}
+.lk-banner.on{opacity:1;transform:translateX(-50%) scale(1)}
+.lk-card{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.lk-ends{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.lk-end{display:grid;gap:4px;justify-items:start;min-width:0}.lk-end.r{justify-items:end;text-align:right}
+.lk-end small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lk-end b{font:400 22px/1.05 "Bebas Neue",sans-serif;letter-spacing:.02em}
+.lk-end .mono{width:46px;height:46px}
+.lk-mid{text-align:center}.lk-mid b{display:block;font:400 26px/1 "Bebas Neue",sans-serif;color:#2f7a1f}.lk-mid small{font-size:12px;color:var(--muted)}
+.lk-score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.lk-score div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}.lk-score b{display:block;font:400 28px/1 "Bebas Neue",sans-serif}.lk-score span{font-size:12px;color:var(--muted)}
+.lk-path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.lk-path .st{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 10px;font-size:14px;font-weight:600;cursor:pointer;color:inherit;font-family:inherit}
+.lk-path .st.m{background:#eef8e6;border-color:#bfe3a6;color:#1d4d12;cursor:default}
+.lk-path .st.cur{outline:2px solid #2f7a1f}
+.lk-path .ar{color:var(--muted);font-weight:700}
+.lk-path .hint{width:100%;font-size:13px;color:var(--muted);margin-top:2px}
+.lk-sc{margin-top:12px;border-radius:18px;padding:16px;border:2px solid #7fd34e;background:radial-gradient(120% 80% at 50% 0,#eaffdc,var(--card) 70%);text-align:center}
+.lk-sc h3{font:400 48px/1 "Bebas Neue",sans-serif;margin:4px 0;color:#1d4d12}
+.lk-sc .par{margin-top:10px;text-align:left;font-size:14px;background:var(--bg);border-radius:12px;padding:10px}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -458,9 +489,16 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       <button class="dailycard" data-mode="daily">
         <span class="dc-bulbs"></span>
         <span class="dc-row"><span class="dc-kicker">Today's feature</span><span class="dc-tag" id="dailyTag">New</span></span>
-        <b id="dailyTitle">Daily</b>
+        <b id="dailyTitle">Daily Marquee</b>
         <span class="dc-sub" id="dailySub">A new famous actor or movie every day. Rarer answers score more.</span>
         <span class="playpill" id="dailyPill">Play</span>
+      </button>
+      <button class="linkscard" id="linksCard">
+        <canvas class="lk-mini" id="lkMini" width="120" height="30" aria-hidden="true"></canvas>
+        <span class="dc-row"><span class="dc-kicker" style="color:#d8ffb8">Today's round</span><span class="dc-tag lk-tag" id="linksTag">New</span></span>
+        <b id="linksTitle">Daily Links</b>
+        <span class="dc-sub" id="linksSub">Connect two actors in as few movies as you can. Every movie is a stroke.</span>
+        <span class="playpill lk-pill" id="linksPill">Tee off</span>
       </button>
       <div class="menu-h" style="display:flex;justify-content:space-between;align-items:end">Play friends<button class="link" id="friendsLink" style="min-height:0;padding:0 2px;font:600 14px Inter,sans-serif;letter-spacing:0">Friends</button></div>
       <div class="tiles2">
@@ -488,7 +526,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       <p class="fine" id="fbIntro" style="margin:4px 0 8px">Make a board for your group chat. Once you join, your Rally and Daily scores post to it automatically under your initials.</p>
       <div class="pchips" id="fbChips"></div>
       <div id="fbPanel" class="hidden" style="margin-top:10px">
-        <div class="seg" id="fbLv"><button data-v="rally" aria-pressed="true">Rally best</button><button data-v="today">Today's Daily</button><button data-v="season">Daily season</button></div>
+        <div class="seg" id="fbLv"><button data-v="rally" aria-pressed="true">Rally best</button><button data-v="today">Today's Daily</button><button data-v="links">Today's Links</button><button data-v="season">Daily season</button></div>
         <ol class="lb" id="fbList"></ol><p class="fine" id="fbNote"></p>
         <div class="row" style="margin-top:8px"><button class="btn primary" id="fbInvite">Invite friends</button><button class="btn ghost" id="fbLeave">Leave board</button></div>
       </div>
@@ -526,6 +564,24 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 </main>
 
 <!-- GAME -->
+<main id="links" class="hidden">
+  <div class="top"><button class="link" id="lkBack" aria-label="Back to home">&larr; Home</button><div class="ttl" id="lkTtl">Daily Links</div><button class="link" id="lkRules">Rules</button></div>
+  <div class="lk-wrap">
+    <div class="lk-stage"><canvas id="lkcv" height="64"></canvas><div class="lk-banner" id="lkBanner"></div></div>
+    <div class="lk-card">
+      <div class="lk-ends"><div class="lk-end" id="lkFrom"></div><div class="lk-mid"><b id="lkPar">Par 3</b><small id="lkYds"></small></div><div class="lk-end r" id="lkTo"></div></div>
+      <div class="lk-score"><div><b id="lkStrokes">0</b><span>Strokes</span></div><div><b id="lkPen">0</b><span>Penalties</span></div><div><b id="lkVs">E</b><span id="lkVsL">To par</span></div></div>
+    </div>
+    <div class="lk-path" id="lkPath"></div>
+    <div id="lkDone"></div>
+  </div>
+  <div class="dock" id="lkDock">
+    <div class="prompt" id="lkPrompt"></div>
+    <div class="compose"><div class="sugg hidden" id="lkSugg" role="listbox"></div><input class="inp" id="lkq" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Your answer"></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="lkPick">Pick up</button></div>
+  </div>
+</main>
+
 <main id="game" class="hidden">
   <div class="top"><button class="link" id="back" aria-label="Back to home">&larr; Home</button><div class="ttl" id="gttl">Marquee</div><button class="link" id="menuBtn">Rules</button></div>
   <div class="score"><div class="board" id="score"></div></div>
@@ -727,7 +783,7 @@ let DB = null, META = null, DAILY = null;
 const G = { mode: null, s: null, sel: 0, hits: [], timerEnd: 0, botTimer: 0, live: null, lastTn: null };
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); }
-function show(id) { for (const s of ["home", "game"]) $(s).classList.toggle("hidden", s !== id); }
+function show(id) { for (const s of ["home", "game", "links"]) $(s).classList.toggle("hidden", s !== id); }
 function sheet(id, on) { $(id).classList.toggle("hidden", !on); }
 document.addEventListener("click", e => { const c = e.target.closest("[data-close]"); if (c) c.closest(".sheet").classList.add("hidden"); });
 for (const sh of document.querySelectorAll(".sheet")) sh.addEventListener("click", e => { if (e.target === sh) sh.classList.add("hidden"); });
@@ -755,7 +811,7 @@ async function boot() {
     setTimeout(() => { DB.search("a", "aa"); DB.search("a", "zqxw zqxw"); DB.search("m", "zqxw zqxw"); }, 50); // warm both search indexes
   } catch (e) { $("lmsg").textContent = "Couldn't load the cast list. Reload to try again."; return; }
   $("loading").classList.add("hidden");
-  renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff();
+  renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff(); setTimeout(refreshLinksCard, 60);
   setTimeout(async () => { try { if (!("caches" in window)) return; const c = await caches.open("mq-open"), r = await c.match("/__open"); if (!r) return; const j = await r.json(); if (j && j.hash && j.hash === location.hash) { await c.delete("/__open"); G.lastOpen = Date.now(); } else takeParkedOpen(); } catch (e) {} }, 400);
   if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { if (acct()) return; toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 1500); }
   refreshDailyCard();
@@ -930,13 +986,13 @@ function addNameInput(v) {
 }
 $("addName").onclick = () => addNameInput("");
 function turnsWord(n) { return n === 1 ? "turn" : "turns"; }
-function lbName(id) { return id === "rally" ? "Rally" : id === "daily" ? "Daily #" + todayN() : id.startsWith("daily-") ? "Daily #" + id.slice(6) : Marquee.persona(id).name; }
+function lbName(id) { return id === "rally" ? "Rally" : id === "daily" ? "Daily Marquee #" + todayN() : id === "links" ? "Daily Links #" + todayN() : id.startsWith("links-") ? "Daily Links #" + id.slice(6) : id.startsWith("daily-") ? "Daily Marquee #" + id.slice(6) : Marquee.persona(id).name; }
 function fillPersonas() {
   const pick = store.get("persona", "blaze"), lb = (v => v === "rated" ? "rally" : v)(store.get("lbTab", "rally"));
   const bots = Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating);
   const LEVELS = [["Beginner", 0, 999], ["Intermediate", 1000, 1499], ["Advanced", 1500, 1999], ["Master", 2000, 99999]];
   $("lv").innerHTML = LEVELS.map(([nm, lo, hi]) => { const g = bots.filter(p => p.rating >= lo && p.rating <= hi); return g.length ? `<div class="pgh">${nm}</div>` + g.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${botAvatar(p.id, 44)}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("") : ""; }).join("");
-  $("lbTabs").innerHTML = `<button data-v="daily" aria-pressed="${lb === "daily"}">Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${botAvatar(p.id, 22)}${esc(p.name)}</button>`).join("");
+  $("lbTabs").innerHTML = `<button data-v="daily" aria-pressed="${lb === "daily"}">Daily Marquee</button><button data-v="links" aria-pressed="${lb === "links"}">Daily Links</button><button data-v="rally" aria-pressed="${lb === "rally"}">Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${botAvatar(p.id, 22)}${esc(p.name)}</button>`).join("");
 }
 fillPersonas();
 for (const segId of ["lv", "tm", "liveTm", "lbTabs", "opk", "ltm"]) $(segId).addEventListener("click", e => {
@@ -1679,7 +1735,7 @@ async function takeParkedOpen() {
     openTarget(j.hash || ""); return true;
   } catch (e) { return false; }
 }
-function refreshHome() { if (!DB) return; renderMyGames(); refreshDailyCard(); loadMe(); if (typeof loadRanks === "function") loadRanks(); }
+function refreshHome() { if (!DB) return; renderMyGames(); refreshDailyCard(); refreshLinksCard(); loadMe(); if (typeof loadRanks === "function") loadRanks(); }
 async function refreshLinkGame() {
   const s = G.s; if (!s || !s.gid || G.mode !== "link") return;
   try {
@@ -1799,6 +1855,273 @@ $("openLinkGo").onclick = () => {
   $("openLinkInp").value = ""; if (location.hash === "#" + m[1]) route(); else location.hash = m[1];
 };
 
+/* ---------------- Daily Links: connect two actors who were never in a movie together, in as few movies as possible */
+const LK_NAMES = { "-3": "Albatross", "-2": "Eagle", "-1": "Birdie", "0": "Par", "1": "Bogey", "2": "Double bogey", "3": "Triple bogey" };
+const lkName = d => LK_NAMES[String(d)] || (d < -3 ? "Condor" : "+" + d);
+function lkRng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// Distances between actors, counted in movies (actor -> movie -> actor is 1).
+function lkBfs(src, maxD, minV) {
+  const dist = new Int8Array(DB.nA).fill(-1), pm = new Int32Array(DB.nA).fill(-1), pa = new Int32Array(DB.nA).fill(-1), seenM = new Uint8Array(DB.nM);
+  let fr = [src], d = 0; dist[src] = 0;
+  while (fr.length && d < maxD) {
+    const nx = []; d++;
+    for (const a of fr) for (const m of DB.filmsOf(a)) { if (seenM[m] || (minV && DB.mVotes[m] < minV)) continue; seenM[m] = 1; const cs = DB.castOf(m), lim = minV ? Math.min(cs.length, 5) : cs.length; for (let k = 0; k < lim; k++) { const b = cs[k]; if (dist[b] < 0) { dist[b] = d; pm[b] = m; pa[b] = a; nx.push(b); } } }
+    fr = nx;
+  }
+  return { dist, pm, pa };
+}
+let LKPOOL = null;
+function lkPool() {
+  if (LKPOOL) return LKPOOL;
+  // real stars only: top-3 billing in at least 5 well-known movies
+  const star = new Uint16Array(DB.nA);
+  for (let m = 0; m < DB.nM; m++) { if (DB.mVotes[m] < 40000) continue; const c = DB.castOf(m); for (let k = 0; k < Math.min(3, c.length); k++) star[c[k]]++; }
+  const idx = []; for (let a = 0; a < DB.nA; a++) if (star[a] >= 5) idx.push(a);
+  idx.sort((x, y) => DB.aPop[y] - DB.aPop[x]);
+  return (LKPOOL = idx.slice(0, 600));
+}
+const LKCACHE = {};
+// Each day's hole is the same for everyone: two well-known actors who never shared a movie. Par is the fewest movies.
+function lkPuzzle(n) {
+  if (LKCACHE[n]) return LKCACHE[n];
+  const rnd = lkRng(n * 7919 + 1013), pool = lkPool(), inPool = new Uint8Array(DB.nA); pool.forEach(a => inPool[a] = 1);
+  const want = rnd() < 0.35 ? 2 : 3;
+  // Par is the shortest route through well-known movies and their top-billed stars, so it's always findable.
+  // A deep cut can beat it by one (a birdie). The two never shared a movie.
+  for (const target of [want, want === 3 ? 2 : 3, 4]) for (let t = 0; t < 40; t++) {
+    const a = pool[Math.floor(rnd() * pool.length)], B = lkBfs(a, target, 60000), F = lkBfs(a, Math.max(1, target - 2));
+    const cand = pool.filter(x => B.dist[x] === target && F.dist[x] < 0);
+    if (!cand.length) continue;
+    const b = cand[Math.floor(rnd() * cand.length)];
+    const path = []; for (let x = b; x !== a; x = B.pa[x]) path.unshift(["m", B.pm[x]], ["a", x]); path.unshift(["a", a]);
+    return (LKCACHE[n] = { n, a, b, par: target, sol: path });
+  }
+  return null;
+}
+window.__lkPreview = n => { const P = lkPuzzle(n); return P && "par " + P.par + ": " + P.sol.map(it => it[0] === "a" ? DB.aName[it[1]] : "[" + DB.mTitle[it[1]] + "]").join(" > "); };   // for checking upcoming holes
+let LK = null;   // { P, st (saved), toB (distances to the target) }
+const lkSaved = n => store.get("links:" + n, null);
+function lkState(n) { return lkSaved(n) || { n, path: [["a", lkPuzzle(n).a]], strokes: 0, pen: 0, done: false, picked: false }; }
+function lkRemaining(item) {   // half-steps left to the pin from this point in the path
+  const d = LK.toB.dist, far = LK.P.par + 3;
+  if (item[0] === "a") { const x = d[item[1]]; return 2 * (x < 0 ? far : x); }
+  let best = 99; for (const a of DB.castOf(item[1])) { const x = d[a]; if (x >= 0 && x < best) best = x; } return 2 * (best === 99 ? far : best) + 1;
+}
+const lkProgress = item => Math.max(0, Math.min(1, 1 - lkRemaining(item) / (2 * LK.P.par)));
+function openLinks() {
+  if (!DB) return;
+  const n = todayN(), P = lkPuzzle(n); if (!P) return toast("Couldn't set up today's hole.");
+  LK = { P, st: lkState(n), toB: lkBfs(P.b, 9) };
+  show("links"); scrollTo(0, 0); lkRender(); lkScene.attach(); lkScene.place(lkProgress(LK.st.path[LK.st.path.length - 1]), true);
+  if (!LK.st.done && !store.get("lkRulesSeen", false)) { store.set("lkRulesSeen", true); setTimeout(() => $("lkRules").click(), 400); }
+}
+function lkCur() { return LK.st.path[LK.st.path.length - 1]; }
+function lkRender() {
+  const P = LK.P, st = LK.st, cur = lkCur(), need = cur[0] === "a" ? "m" : "a";
+  $("lkTtl").innerHTML = `Daily Links<small>Hole #${P.n} · Par ${P.par}</small>`;
+  $("lkFrom").innerHTML = `<small>Tee</small>${monoHTML(P.a)}<b>${esc(DB.aName[P.a])}</b>`;
+  $("lkTo").innerHTML = `<small>Pin</small>${monoHTML(P.b)}<b>${esc(DB.aName[P.b])}</b>`;
+  hydratePics($("links"));
+  $("lkPar").textContent = "Par " + P.par;
+  const rem = lkRemaining(cur) / 2;
+  $("lkYds").textContent = st.done ? (st.picked ? "Picked up" : "In the cup") : st.path.length < 2 ? "On the tee" : cur[0] === "m" ? "Pick a co-star" : rem >= 1 ? `${Math.floor(rem)} movie${Math.floor(rem) === 1 ? "" : "s"} to the pin` : "On the green";
+  $("lkStrokes").textContent = st.strokes; $("lkPen").textContent = st.pen;
+  const tot = st.strokes + st.pen, dv = tot - P.par;
+  if (st.done) { $("lkVs").textContent = dv === 0 ? "E" : (dv > 0 ? "+" : "") + dv; $("lkVsL").textContent = "To par"; }
+  else { $("lkVs").textContent = Math.max(0, P.par - tot); $("lkVsL").textContent = "Left for par"; }
+  // the path so far; tap an earlier actor to play on from there
+  $("lkPath").innerHTML = st.path.map((it, i) => (i ? '<span class="ar">›</span>' : "") + (it[0] === "a"
+    ? `<button class="st${i === st.path.length - 1 ? " cur" : ""}" data-back="${i}">${esc(DB.aName[it[1]])}</button>`
+    : `<span class="st m">${esc(DB.mTitle[it[1]])}</span>`)).join("") + (st.done ? "" : `<div class="hint">${st.path.length > 1 ? "Tap an earlier actor to play on from them. Strokes you've taken still count." : ""}</div>`);
+  $("lkDock").classList.toggle("hidden", st.done);
+  $("lkPrompt").innerHTML = st.done ? "" : need === "m" ? `Name a movie with <b>${esc(DB.aName[cur[1]])}</b>` : `Name someone else in <b>${esc(DB.mTitle[cur[1]])}</b>`;
+  $("lkq").placeholder = need === "m" ? "Type a movie title" : "Type an actor's name";
+  $("lkDone").innerHTML = st.done ? lkScorecard() : "";
+  if (st.done) loadBoard("links-" + P.n, $("lkBoard"), null);
+}
+function lkScorecard() {
+  const P = LK.P, st = LK.st, tot = st.strokes + st.pen, dv = tot - P.par, posted = store.get("posted:links-" + P.n, null);
+  const sol = P.sol.map(it => esc(it[0] === "a" ? DB.aName[it[1]] : DB.mTitle[it[1]])).join(" › ");
+  return `<div class="lk-sc"><div class="fine">Hole #${P.n} · Par ${P.par}</div><h3>${st.picked ? "Picked up" : esc(lkName(dv))}</h3>
+    <div class="fine">${tot} stroke${tot === 1 ? "" : "s"}${st.pen ? ` (${st.pen} penalt${st.pen === 1 ? "y" : "ies"})` : ""}</div>
+    <div class="par"><b>A par route:</b><br>${sol}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="lkShare">Copy result</button></div>
+    ${dbx && !posted && !st.picked ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="lkIni" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="lkPost">Post to leaderboard</button></div>` : ""}
+    <p class="fine" id="lkPostMsg">${posted ? "Posted as " + esc(posted.ini) + "." : st.picked ? "Picked-up rounds don't go on the leaderboard." : ""}</p>
+    ${st.fb && st.fb.length ? `<div class="fbposted">Posted to your friend boards: ${st.fb.map(x => `<b>${esc(x.name)}</b> #${x.rank} of ${x.of}`).join(" · ")}</div>` : ""}
+    <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">New hole tomorrow.</p></div>`;
+}
+function lkSave() { store.set("links:" + LK.st.n, LK.st); refreshLinksCard(); }
+function lkFinish(picked) {
+  const st = LK.st; st.done = true; st.picked = !!picked; if (picked) st.pen += Math.max(0, LK.P.par + 4 - st.strokes - st.pen);
+  lkSave(); lkRender();
+  const dv = st.strokes + st.pen - LK.P.par;
+  if (!picked) {
+    lkScene.holeOut(lkName(dv));
+    fbAutoPost("links-" + LK.P.n, st.strokes + st.pen).then(p => { if (p && p.length) { st.fb = p; lkSave(); if (LK.st === st) lkRender(); } });
+  }
+}
+function lkPlay(idx) {
+  const st = LK.st; if (st.done) return;
+  const cur = lkCur(), need = cur[0] === "a" ? "m" : "a", key = need + idx;
+  if (st.path.some(it => it[0] === need && it[1] === idx)) return toast("Already in your path.");
+  const ok = need === "m" ? DB.inMovie(cur[1], idx) >= 0 : DB.inMovie(idx, cur[1]) >= 0;
+  const before = lkProgress(cur);
+  if (!ok) {   // a missed putt: costs a stroke
+    st.pen++; lkSave(); lkRender(); lkScene.miss(before);
+    toast(need === "m" ? `${DB.aName[cur[1]]} isn't in ${DB.mTitle[idx]}. Penalty stroke.` : `${DB.aName[idx]} isn't in ${DB.mTitle[cur[1]]}. Penalty stroke.`);
+    if (st.strokes + st.pen >= LK.P.par + 6) lkFinish(true);
+    return;
+  }
+  st.path.push([need, idx]);
+  if (need === "m") {
+    st.strokes++;
+    if (DB.inMovie(LK.P.b, idx) >= 0) { st.path.push(["a", LK.P.b]); lkScene.shot(before, 1, () => lkFinish(false)); lkSave(); lkRender(); return; }   // in the cup
+    if (st.strokes + st.pen >= LK.P.par + 6) { lkSave(); lkScene.shot(before, lkProgress(["m", idx])); return lkFinish(true); }
+    lkScene.shot(before, lkProgress(["m", idx]));
+  } else {
+    if (idx === LK.P.b) { lkSave(); return lkFinish(false); }
+    lkScene.place(lkProgress(["a", idx]));
+  }
+  lkSave(); lkRender();
+}
+// ---- input with suggestions (a tap picks; scrolling never does)
+const lkq = $("lkq");
+let LKH = [], LKS = 0, lkTap = null;
+function lkSuggest() {
+  const v = lkq.value; if (v.trim().length < 3) { $("lkSugg").classList.add("hidden"); LKH = []; return; }
+  const kind = lkCur()[0] === "a" ? "m" : "a"; LKH = dedupeHits(kind, DB.search(kind, v, 20)).slice(0, 8); LKS = 0; lkPaint();
+}
+function lkPaint() {
+  const box = $("lkSugg"), kind = lkCur()[0] === "a" ? "m" : "a";
+  if (!LKH.length) { box.innerHTML = `<div class="fine" style="padding:12px">No ${kind === "m" ? "movie" : "actor"} by that name in the game's IMDb list.</div>`; box.classList.remove("hidden"); return; }
+  box.innerHTML = LKH.map((i, n) => [i, n]).reverse().map(([i, n]) => { const sub = kind === "m" ? `${DB.mYear[i] || ""}` : esc(DB.dupTag(i)); return `<button role="option" aria-selected="${n === LKS}" data-i="${i}">${kind === "m" ? posterHTML(i) : monoHTML(i)}<span>${esc(kind === "m" ? DB.mTitle[i] : DB.aName[i])}<small>${sub}</small></span></button>`; }).join("");
+  box.classList.remove("hidden"); box.scrollTop = box.scrollHeight;
+}
+function lkChoose(i) { $("lkSugg").classList.add("hidden"); lkq.value = ""; LKH = []; lkPlay(i); }
+lkq.addEventListener("input", lkSuggest);
+lkq.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); if (!LKH.length) return; LKS = (LKS + (e.key === "ArrowUp" ? 1 : LKH.length - 1)) % LKH.length; lkPaint(); }
+  else if (e.key === "Enter") { e.preventDefault(); if (LKH.length) lkChoose(LKH[LKS]); }
+});
+lkq.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== lkq) $("lkSugg").classList.add("hidden"); }, 150));
+$("lkSugg").addEventListener("pointerdown", e => { const b = e.target.closest("button[data-i]"); if (!b) return; e.preventDefault(); lkTap = { i: +b.dataset.i, x: e.clientX, y: e.clientY, top: $("lkSugg").scrollTop }; });
+$("lkSugg").addEventListener("pointermove", e => { if (lkTap && Math.hypot(e.clientX - lkTap.x, e.clientY - lkTap.y) > 8) lkTap = null; });
+$("lkSugg").addEventListener("pointercancel", () => { lkTap = null; });
+$("lkSugg").addEventListener("pointerup", e => { const t = lkTap; lkTap = null; const b = e.target.closest("button[data-i]"); if (t && b && +b.dataset.i === t.i && Math.abs($("lkSugg").scrollTop - t.top) < 3) lkChoose(t.i); });
+$("lkPath").addEventListener("click", e => {
+  const b = e.target.closest("[data-back]"); if (!b || LK.st.done) return; const i = +b.dataset.back;
+  if (i === LK.st.path.length - 1) return;
+  LK.st.path = LK.st.path.slice(0, i + 1).concat([]); // play on from that actor (strokes stay)
+  lkSave(); lkRender(); lkScene.place(lkProgress(lkCur())); lkq.focus();
+});
+$("lkPick").onclick = () => { if (!LK || LK.st.done) return; if ($("lkPick").dataset.armed) { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; return lkFinish(true); } $("lkPick").dataset.armed = "1"; $("lkPick").textContent = "Tap again to pick up (par + 4)"; setTimeout(() => { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; }, 3000); };
+$("lkBack").onclick = () => { show("home"); refreshLinksCard(); refreshDailyCard(); };
+$("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a missed putt: <b>one penalty stroke</b>.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
+$("lkDone").addEventListener("click", async e => {
+  if (e.target.id === "lkShare") { const P = LK.P, st = LK.st, tot = st.strokes + st.pen; const ok = await copyPlain(`Marquee Daily Links #${P.n}\n${DB.aName[P.a]} to ${DB.aName[P.b]}\n${st.picked ? "Picked up" : lkName(tot - P.par)}: ${tot} stroke${tot === 1 ? "" : "s"} (par ${P.par})\n${location.origin}`); toast(ok ? "Result copied" : "Couldn't copy"); }
+  if (e.target.id === "lkPost") {
+    const ini = ($("lkIni").value || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); if (!ini) return toast("Add your initials");
+    store.set("initials", ini); const tot = LK.st.strokes + LK.st.pen;
+    try { const ref = await dbx.collection("scores").add({ lv: "links-" + LK.P.n, ini, score: tot, at: Date.now(), won: 1 }); store.set("posted:links-" + LK.P.n, { ini, id: ref && ref.id }); toast("Posted"); lkRender(); }
+    catch (err) { toast("Couldn't post right now"); }
+  }
+});
+$("lkDone").addEventListener("input", e => { if (e.target.id === "lkIni") e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); });
+function refreshLinksCard() {
+  if (!DB) return; const n = todayN(), P = lkPuzzle(n); if (!P) return;
+  const st = lkSaved(n);
+  $("linksTitle").textContent = "Daily Links #" + n;
+  $("linksSub").textContent = `${DB.aName[P.a]} to ${DB.aName[P.b]}. Par ${P.par}. Every movie is a stroke.`;
+  const tot = st ? st.strokes + st.pen : 0;
+  $("linksTag").textContent = st && st.done ? (st.picked ? "Picked up" : lkName(tot - P.par)) : st && st.path.length > 1 ? "In play" : "Par " + P.par;
+  $("linksPill").textContent = st && st.done ? "See scorecard" : st && st.path.length > 1 ? "Keep playing" : "Tee off";
+  lkMini();
+}
+$("linksCard").onclick = openLinks;
+
+/* ---- the pixel golf hole: tee on the left, pin on the right; the ball moves as you get closer */
+const LKP = 3, LKH_ = 64;
+const lkScene = {
+  cv: null, c: null, raf: 0, t: 0, last: 0, ball: 0, anim: null, flag: 0, swing: 0, done: false, splash: null, conf: [],
+  attach() { this.cv = $("lkcv"); this.c = this.cv.getContext("2d"); this.done = false; this.conf = []; this.anim = null; if (!this.raf) { this.last = 0; this.raf = requestAnimationFrame(t => this.loop(t)); } },
+  W() { return Math.max(80, Math.round(this.cv.clientWidth / LKP)); },
+  xOf(p) { const W = this.W(); return 16 + p * (W - 34); },
+  place(p, instant) { if (instant || matchMedia("(prefers-reduced-motion: reduce)").matches) { this.ball = p; this.anim = null; return; } this.anim = { from: this.ball, to: p, t0: this.t, dur: 6, kind: "roll" }; },
+  shot(from, to, cb) { this.ball = from; this.swing = 6; this.anim = { from, to, t0: this.t + 2, dur: 10, kind: "shot", cb }; },
+  miss(at) { this.swing = 6; this.anim = { from: at, to: Math.min(0.97, at + 0.18), t0: this.t + 2, dur: 9, kind: "miss", back: at }; },
+  holeOut(name) { this.done = true; const b = $("lkBanner"); b.textContent = name + "!"; b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 2600); for (let i = 0; i < 40; i++) this.conf.push({ x: this.xOf(1), y: 34, vx: (Math.random() - 0.5) * 3, vy: -1.5 - Math.random() * 2.5, c: ["#ffcf3f", "#ff4f7a", "#5fd2ff", "#ffffff"][i % 4], life: 26 }); },
+  loop(ts) {
+    if (!this.cv || !this.cv.isConnected || $("links").classList.contains("hidden")) { this.raf = 0; return; }
+    this.raf = requestAnimationFrame(t => this.loop(t));
+    if (ts - this.last < 70) return; this.last = ts; this.t++;
+    const W = this.W(); if (this.cv.width !== W) { this.cv.width = W; this.cv.height = LKH_; }
+    this.draw();
+  },
+  draw() {
+    const c = this.c, W = this.cv.width, H = LKH_, t = this.t, G = 44, r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+    c.imageSmoothingEnabled = false;
+    // sky, sun, drifting clouds
+    ["#6ec3ff", "#8fd3ff", "#b6e4ff", "#d8f2ff"].forEach((col, i) => r(0, i * 9, W, 10, col));
+    r(W - 26, 6, 8, 8, "#fff4b0"); r(W - 27, 7, 10, 6, "#fff4b0"); r(W - 25, 5, 6, 10, "#fff4b0");
+    for (let i = 0; i < 4; i++) { const x = ((i * 47 + t * 0.4) % (W + 30)) - 20, y = 6 + (i % 2) * 8; r(x, y, 14, 3, "#ffffff"); r(x + 3, y - 2, 8, 2, "#ffffff"); }
+    // tree line and far hills
+    for (let x = 0; x < W; x++) { const h = 4 + Math.round(3 * (0.5 + 0.5 * Math.sin(x / 7)) + 2 * (0.5 + 0.5 * Math.sin(x / 3.1))); r(x, G - 6 - h, 1, h, "#2e7d32"); }
+    for (let x = 0; x < W; x += 9) { r(x + 2, G - 14 - (x % 4), 5, 6, "#1b5e20"); r(x + 4, G - 8, 1, 3, "#5d4037"); }
+    // fairway with mowing stripes, rough at the bottom
+    r(0, G - 6, W, H - G + 6, "#4caf50");
+    for (let x = 0; x < W; x += 12) r(x, G - 6, 6, 12, "#5cc560");
+    r(0, G + 6, W, H - G - 6, "#3d8f40");
+    for (let x = 0; x < W; x += 3) r(x + (x % 2), G + 8 + (x % 5), 1, 1, "#2f7a33");
+    // tee box, bunker, pond, green
+    const tee = this.xOf(0), pin = this.xOf(1);
+    r(tee - 8, G - 3, 16, 4, "#7ed957"); r(tee - 7, G - 4, 1, 2, "#ffffff"); r(tee + 6, G - 4, 1, 2, "#ffffff");
+    const bx = Math.round(tee + (pin - tee) * 0.38); r(bx - 9, G, 18, 3, "#e8d48a"); r(bx - 7, G - 1, 14, 1, "#f2e3a6"); r(bx - 9, G + 3, 18, 1, "#cdb46a");
+    const px = Math.round(tee + (pin - tee) * 0.64); r(px - 11, G + 1, 22, 4, "#2f8fe0"); r(px - 9, G, 18, 1, "#5fb4ff"); for (let i = 0; i < 3; i++) r(px - 8 + ((t + i * 5) % 16), G + 2, 2, 1, "#bfe6ff");
+    r(pin - 14, G - 4, 28, 5, "#86e06a"); r(pin - 12, G - 5, 24, 1, "#9aec80");
+    r(pin - 1, G - 2, 3, 2, "#16110f");
+    // flag (waves)
+    r(pin, G - 26, 1, 24, "#f4f0ea"); const fw = t % 6 < 3; r(pin + 1, G - 26, 8, 5, "#e8423b"); r(pin + 1 + (fw ? 7 : 6), G - 25, 2, 3, "#e8423b"); r(pin + 1, G - 26, 8, 1, "#ff7a6b");
+    // golfer at the tee: swings on each stroke
+    const gx = Math.round(tee - 12), gy = G - 15; const K = "#16110f";
+    r(gx + 2, gy, 4, 4, "#f2d3b3"); r(gx + 1, gy - 1, 6, 2, "#1f5eff"); r(gx + 6, gy - 1, 2, 1, "#1f5eff");
+    r(gx + 2, gy + 4, 4, 6, "#ffffff"); r(gx + 2, gy + 10, 2, 5, "#2d2a3e"); r(gx + 4, gy + 10, 2, 5, "#2d2a3e"); r(gx + 1, gy + 14, 3, 1, K); r(gx + 4, gy + 14, 3, 1, K);
+    if (this.swing > 3) { r(gx - 3, gy - 6, 1, 10, "#9aa0aa"); r(gx - 4, gy - 7, 2, 2, "#9aa0aa"); } else { r(gx + 6, gy + 6, 1, 9, "#9aa0aa"); r(gx + 6, gy + 14, 3, 1, "#9aa0aa"); }
+    if (this.swing > 0) this.swing--;
+    // the ball
+    let bp = this.ball, by = G - 4, hide = false;
+    if (this.anim) {
+      const a = this.anim, k = Math.max(0, Math.min(1, (t - a.t0) / a.dur));
+      bp = a.from + (a.to - a.from) * k;
+      if (a.kind === "shot" || a.kind === "miss") by = G - 4 - Math.sin(k * Math.PI) * 22 * Math.max(0.35, Math.abs(a.to - a.from) * 2.2);
+      if (k >= 1) {
+        if (a.kind === "miss") { this.splash = { x: this.xOf(a.to), t: t }; this.ball = a.back; this.anim = { from: a.back, to: a.back, t0: t + 4, dur: 1, kind: "roll" }; }
+        else { this.ball = a.to; const cb = a.cb; this.anim = null; if (cb) setTimeout(cb, 120); }
+      }
+    }
+    if (this.done && !this.anim) hide = true;
+    const ballX = this.xOf(bp);
+    if (!hide) { r(ballX - 1, G - 2, 3, 1, "#00000033"); r(ballX - 1, Math.round(by) - 1, 3, 3, "#ffffff"); r(ballX - 1, Math.round(by) - 1, 1, 1, "#d9d9d9"); }
+    // splash / sand puff for a miss
+    if (this.splash && t - this.splash.t < 6) { const k = t - this.splash.t; for (let i = 0; i < 6; i++) r(this.splash.x - 4 + i * 1.6, G - 2 - (k * (1 + (i % 3))) % 8, 1, 2, "#bfe6ff"); }
+    // confetti for holing out
+    this.conf = this.conf.filter(p => p.life-- > 0); for (const p of this.conf) { p.x += p.vx; p.y += p.vy; p.vy += 0.25; r(p.x, p.y, 1, 1, p.c); }
+    c.fillStyle = "rgba(0,0,0,.06)"; for (let y = 0; y < H; y += 2) c.fillRect(0, y, W, 1);
+  }
+};
+// tiny version on the home card
+function lkMini() {
+  const cv = $("lkMini"); if (!cv) return; const c = cv.getContext("2d"), W = cv.width, H = cv.height, r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  c.imageSmoothingEnabled = false;
+  r(0, 0, W, H, "#7cc8ff"); r(0, 9, W, 6, "#9fd8ff");
+  for (let x = 0; x < W; x++) r(x, 16 - (2 + Math.round(2 * (0.5 + 0.5 * Math.sin(x / 5)))), 1, 6, "#2e7d32");
+  r(0, 18, W, 12, "#4caf50"); for (let x = 0; x < W; x += 10) r(x, 18, 5, 12, "#5cc560");
+  r(W - 26, 18, 20, 3, "#86e06a"); r(W - 16, 6, 1, 13, "#f4f0ea"); r(W - 15, 6, 6, 4, "#e8423b"); r(W - 17, 19, 3, 2, "#16110f");
+  r(40, 21, 16, 2, "#e8d48a"); r(66, 22, 18, 3, "#2f8fe0");
+  const n = todayN(), st = lkSaved(n), P = lkPuzzle(n);
+  let p = 0; if (st && P) { if (st.done && !st.picked) p = 1; else { const toB = lkBfs(P.b, 6); const cur = st.path[st.path.length - 1]; const d = cur[0] === "a" ? toB.dist[cur[1]] : 9; p = d >= 0 && d < 9 ? Math.max(0, 1 - d / P.par) : 0; } }
+  const bx = Math.round(10 + p * (W - 26 - 10)); if (!(st && st.done && !st.picked)) { r(bx, 18, 2, 2, "#ffffff"); }
+}
 /* ---------------- Badass Movie Of The Month (edit public/data/motm.json) */
 fetch("/data/motm.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(m => {
   if (!m || !m.title) return;
@@ -1869,13 +2192,13 @@ function paintFbChips() {
 }
 async function loadFb() {
   const code = fbSel; if (!code) return; store.set("fbSel", code);
-  const v = segVal("fbLv"), lv = v === "today" ? "daily-" + todayN() : v;
+  const v = segVal("fbLv"), lv = v === "today" ? "daily-" + todayN() : v === "links" ? "links-" + todayN() : v;
   $("fbNote").textContent = "Loading…"; $("fbList").innerHTML = "";
   try {
     const j = await fbApi(code + "?lv=" + lv); if (fbSel !== code) return;
-    const unit = n => v === "rally" ? turnsWord(n) : "pts";
+    const unit = n => v === "rally" ? turnsWord(n) : v === "links" ? (n === 1 ? "stroke" : "strokes") : "pts";
     $("fbList").innerHTML = j.rows.map(r => `<li class="${r.me ? "me" : ""}"><span class="who2">${r.u ? avatarHTML(r) : ""}<b>${esc(r.ini)}</b></span><span>${r.score} ${unit(r.score)}<small>${[r.name ? esc(r.name) : "", r.days ? r.days + " day" + (r.days === 1 ? "" : "s") : ""].filter(Boolean).join(" · ")}</small></span></li>`).join("");
-    $("fbNote").textContent = `${j.members} member${j.members === 1 ? "" : "s"} · code ${j.code}` + (j.rows.length ? "" : v === "rally" ? " · No rally scores yet. Play a Rally and you'll show up here." : v === "today" ? " · Nobody's played today's Daily yet." : " · Daily points add up here all season.");
+    $("fbNote").textContent = `${j.members} member${j.members === 1 ? "" : "s"} · code ${j.code}` + (j.rows.length ? "" : v === "rally" ? " · No rally scores yet. Play a Rally and you'll show up here." : v === "today" ? " · Nobody's played today's Daily yet." : v === "links" ? " · Nobody's holed out on today's Links yet." : " · Daily points add up here all season.");
     if (!j.joined) $("fbNote").textContent += " · You're not on this board anymore.";
   } catch (e) { $("fbNote").textContent = e.message; }
 }
@@ -2506,7 +2829,7 @@ function dailyResultHTML(s) {
 function refreshDailyCard() {
   if (!DAILY) { $("dailySub").textContent = "Daily schedule unavailable."; return; }
   const n = todayN(), s = savedDay(n);
-  $("dailyTitle").textContent = "Daily #" + n;
+  $("dailyTitle").textContent = "Daily Marquee #" + n;
   if (s && s.st === "over") { const sc = Marquee.dailyScore(s); $("dailyTag").textContent = sc + " pts"; $("dailySub").textContent = `Done: ${Marquee.ERAS[Marquee.eraFor(sc)].name}. New one tomorrow, or play the archive.`; }
   else if (s) { $("dailyTag").textContent = "Resume"; $("dailySub").textContent = `In progress · turn ${s.dp.length + 1} of ${Marquee.DAILY_TURNS}.`; }
   else { $("dailyTag").textContent = "New"; $("dailySub").textContent = "A new famous actor or movie every day. Rarer answers score more."; }
@@ -2583,15 +2906,17 @@ async function loadBoard(lv, list, note) {
     return;
   }
   if (lv === "daily") lv = "daily-" + todayN();
-  const unit = n => lv.startsWith("daily-") ? "pts" : turnsWord(n);
+  if (lv === "links") lv = "links-" + todayN();
+  const asc = lv.startsWith("links-");
+  const unit = n => lv.startsWith("daily-") ? "pts" : asc ? (n === 1 ? "stroke" : "strokes") : turnsWord(n);
   if (!dbx) { list.innerHTML = ""; if (note) note.textContent = "Couldn't reach the leaderboard."; return; }
   if (note) note.textContent = "Loading…";
   let timer; const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("timeout")), 10000); });
   try {
-    const snap = await Promise.race([dbx.collection("scores").where("lv", "==", lv).orderBy("score", "desc").limit(50).get(), timeout]);
+    const snap = await Promise.race([dbx.collection("scores").where("lv", "==", lv).orderBy("score", asc ? "asc" : "desc").limit(50).get(), timeout]);
     const rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
       .filter(r => typeof r.ini === "string" && /^[A-Z]{1,3}$/.test(r.ini) && Number.isInteger(r.score) && r.score > 0 && r.score < 10000)
-      .sort((a, b) => b.score - a.score || (a.at || 0) - (b.at || 0)).slice(0, 10);
+      .sort((a, b) => (asc ? a.score - b.score : b.score - a.score) || (a.at || 0) - (b.at || 0)).slice(0, 10);
     const mine = G.final && G.final.posted ? G.final.posted.id : null;
     list.innerHTML = rows.map(r => `<li class="${r.id === mine ? "me" : ""}"><b>${esc(r.ini)}</b><span>${r.score} ${unit(r.score)}<small>${Number.isFinite(r.at) ? esc(new Date(r.at).toLocaleDateString()) : ""}</small></span></li>`).join("");
     if (note) note.textContent = rows.length ? "" : (lv.startsWith("daily-") ? `No scores for ${lbName(lv)} yet. Be the first.` : lv === "rally" ? "No rally scores yet. Be the first." : `No scores vs ${lbName(lv)} yet. Be the first.`);
