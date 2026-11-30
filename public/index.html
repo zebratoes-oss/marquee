@@ -157,6 +157,33 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .chip.turn{background:var(--blue);color:#fff}.chip.wait{background:var(--line);color:var(--muted)}.chip.won{background:#e8b923;color:#3b0a13}.chip.lost{background:color-mix(in srgb,var(--crimson) 14%,var(--card));color:var(--crimson)}
 .tbadge{position:absolute;top:10px;right:10px;min-width:24px;height:24px;border-radius:99px;background:#fff;color:#1239a8;font:800 13px/24px Inter,sans-serif;text-align:center;padding:0 6px;box-shadow:0 2px 0 #0003}
 .tilebtn{position:relative}
+/* ---- ratings + avatars */
+.avt{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#e8b923;color:#3b0a13;font-family:"Bebas Neue",sans-serif;line-height:1;vertical-align:middle}
+.avt img{width:100%;height:100%;object-fit:cover;display:block}
+.acct .avt{width:28px;height:28px;font-size:17px}
+.acct .rt{opacity:.75;font-weight:500;margin-left:2px}
+.pf-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.pf-av{position:relative;border:0;background:none;padding:0;border-radius:50%;cursor:pointer}
+.pf-av .avt{width:88px;height:88px;font-size:50px;box-shadow:0 0 0 3px var(--card),0 0 0 5px #e8b923}
+.pf-cam{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;border:2px solid var(--card)}
+.pf-rating{display:flex;align-items:baseline;gap:8px;margin-top:2px}
+.pf-rating b{font:400 46px/1 "Bebas Neue",sans-serif}
+.pf-rating .lbl{font-size:13px;color:var(--muted)}
+.up{color:var(--good,#1c8a4a);font-weight:700}.dn{color:var(--crimson);font-weight:700}
+.spark{margin:12px 0 4px;background:var(--bg);border-radius:14px;padding:10px 10px 6px}
+.spark svg{display:block;width:100%;height:70px}
+.spark .fine{display:flex;justify-content:space-between;margin:2px 2px 0}
+.rec div small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.h2h{cursor:pointer;background:none;border:0;border-top:1px solid var(--line);width:100%;text-align:left;color:inherit;font:inherit}
+.h2h .who{display:flex;align-items:center;gap:10px}.h2h .who .avt{width:36px;height:36px;font-size:20px}
+.prow .nm{display:flex;align-items:center;gap:8px;min-width:0}.prow .nm .t{overflow:hidden;text-overflow:ellipsis}
+.prow .nm .avt{width:26px;height:26px;font-size:15px;box-shadow:0 0 0 2px #ffffff30}
+.prow .nm .rt{font:500 12px/1 Inter,sans-serif;color:#cfc6bb;letter-spacing:0}
+.prow[data-u]{cursor:pointer}
+.oc-rating{display:inline-flex;align-items:baseline;gap:8px;margin:10px 0 2px;padding:8px 14px;border-radius:12px;background:var(--bg);font-size:14px}
+.oc-rating b{font:400 26px/1 "Bebas Neue",sans-serif}
+.lb li .avt{width:30px;height:30px;font-size:17px;margin-right:2px}
+.lb li.rated{grid-template-columns:2.2em auto minmax(0,1fr) auto;cursor:pointer}.lb li.rated .nm{text-align:left;overflow:hidden;text-overflow:ellipsis}.lb li.rated .rr{font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.04em}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -313,7 +340,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 
 <!-- HOME -->
 <main id="home" class="hidden">
-  <section class="hero"><button class="acct" id="acctBtn" aria-label="Account"><span class="av" id="acctAv">?</span><span id="acctName">Sign in</span></button><div class="spot l"></div><div class="spot r"></div><div class="wrap" style="position:relative;z-index:1">
+  <section class="hero"><button class="acct" id="acctBtn" aria-label="Account"><span id="acctAv"><span class="av">?</span></span><span id="acctName">Sign in</span></button><div class="spot l"></div><div class="spot r"></div><div class="wrap" style="position:relative;z-index:1">
     <div class="sign"><div class="crown">Now playing</div><div class="bulbs"></div><h1 class="title">MARQUEE</h1><div class="ribbon">The movie chain game</div><div class="bulbs b"></div></div>
     <p>Name an actor. Name a movie they're in. Name someone else in it. Keep the chain alive — and call the bluff when you think your friend is stuck.</p>
   </div></section>
@@ -409,11 +436,18 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 </div></div></div>
 
 <div class="sheet hidden" id="profileSheet"><div><div class="wrap">
-  <div style="display:flex;align-items:center;gap:12px"><span class="av" id="pfAv" style="width:56px;height:56px;border-radius:50%;background:#e8b923;color:#3b0a13;display:grid;place-items:center;font:400 34px/1 'Bebas Neue',sans-serif">?</span><div><h2 style="font-size:36px" id="pfName"></h2><div class="fine">1v1 record</div></div></div>
+  <div class="pf-head">
+    <button class="pf-av" id="pfAvBtn" aria-label="Change profile photo"><span id="pfAv"></span><span class="pf-cam" id="pfCam"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
+    <div><h2 style="font-size:34px" id="pfName"></h2><div class="pf-rating"><b id="pfRating">–</b><span class="lbl">rating</span><span id="pfDelta"></span></div><div class="fine" id="pfMeta"></div></div>
+  </div>
+  <input type="file" id="pfFile" accept="image/*" hidden>
+  <p class="fine" id="pfPhotoRow" style="margin:8px 0 0"><button class="link" id="pfRemove" style="min-height:0;padding:0">Remove photo</button></p>
+  <div class="spark hidden" id="pfSpark"></div>
   <div class="rec" id="pfRec"></div>
-  <h3 class="bebas" style="font-size:24px;margin-top:6px">Head to head</h3>
-  <div id="pfH2h"><p class="fine">Loading…</p></div>
-  <div class="row" style="margin-top:14px"><button class="btn ghost" id="pfOut">Log out</button><button class="btn primary" data-close>Done</button></div>
+  <div id="pfVs"></div>
+  <div id="pfH2hBox"><h3 class="bebas" style="font-size:24px;margin-top:6px">Head to head</h3><div id="pfH2h"><p class="fine">Loading…</p></div></div>
+  <p class="fine" style="margin-top:12px">Ratings count Practice bots, 1v1s and Party rooms against signed-in players. Daily and Rally don't count.</p>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" id="pfOut">Log out</button><button class="btn primary" data-close>Done</button></div>
 </div></div></div>
 
 <div class="sheet hidden" id="photoSheet"><div><div class="wrap" style="text-align:center">
@@ -609,7 +643,7 @@ function lbName(id) { return id === "rally" ? "Rally" : id === "daily" ? "Daily 
 function fillPersonas() {
   const pick = store.get("persona", "blaze"), lb = store.get("lbTab", "rally");
   $("lv").innerHTML = Marquee.PERSONAS.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${p.emoji}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("");
-  $("lbTabs").innerHTML = `<button data-v="daily" aria-pressed="${lb === "daily"}">📅 Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">🎟️ Rally</button>` + Marquee.PERSONAS.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${p.emoji} ${esc(p.name)}</button>`).join("");
+  $("lbTabs").innerHTML = `<button data-v="rated" aria-pressed="${lb === "rated"}">🏆 Ratings</button><button data-v="daily" aria-pressed="${lb === "daily"}">📅 Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">🎟️ Rally</button>` + Marquee.PERSONAS.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${p.emoji} ${esc(p.name)}</button>`).join("");
 }
 fillPersonas();
 for (const segId of ["lv", "tm", "liveTm", "lbTabs", "opk", "ltm"]) $(segId).addEventListener("click", e => {
@@ -619,6 +653,7 @@ for (const segId of ["lv", "tm", "liveTm", "lbTabs", "opk", "ltm"]) $(segId).add
 $("liveInvite").onclick = async () => { if (!G.liveInviteText) return; const ok = await copyPlain(G.liveInviteText); toast(ok ? "Invite copied. Paste it into your group chat" : "Copy didn't work. Share the room code: " + (G.live ? G.live.code : "")); };
 const segVal = id => $(id).querySelector("[aria-pressed=true]").dataset.v;
 $("lv").addEventListener("click", () => setTimeout(showBest));
+$("lbList").addEventListener("click", e => { const li = e.target.closest("li[data-user]"); if (li) openProfile(li.dataset.user); });
 $("lbTabs").addEventListener("click", e => { if (e.target.closest("button")) setTimeout(() => { store.set("lbTab", segVal("lbTabs")); loadBoard(segVal("lbTabs"), $("lbList"), $("lbNote")); }); });
 function showBest() {
   const p = Marquee.persona(segVal("lv")), b = store.get("best:" + p.id, 0);
@@ -728,6 +763,7 @@ function renderMyGames() {
     return `<button class="gamerow${rank(g) === 0 ? " mine" : ""}" data-code="${esc(g.code)}"><span class="gav">${esc((others[0] || "?").toUpperCase())}</span><span><b>vs ${esc(others)}</b><small>${t}</small></span>${chip}</button>`;
   }).join("");
 }
+$("score").addEventListener("click", e => { const r = e.target.closest(".prow[data-u]"); if (r) openProfile(r.dataset.u); });
 $("myGamesList").addEventListener("click", e => { const b = e.target.closest("button[data-code]"); if (!b) return; if (location.hash === "#" + b.dataset.code) route(); else location.hash = b.dataset.code; });
 function askWho(s) {
   $("whoList").innerHTML = s.p.map((n, i) => `<button class="dayrow" data-i="${i}"><span class="n" style="font-size:20px">${i + 1}</span><span>${esc(n)}<small>${i === s.tn && s.st !== "over" ? "Up next" : ""}</small></span><span></span></button>`).join("");
@@ -757,7 +793,7 @@ function render() {
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.75">🎟️ Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
-  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"><span class="nm">${esc(name)}${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
+  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"${G.mode === "link" && G.gusers && G.gusers[i] ? ` data-u="${esc(G.gusers[i].name)}"` : ""}><span class="nm">${G.mode === "link" && G.gusers && G.gusers[i] ? avatarHTML(G.gusers[i]) : ""}<span class="t">${esc(name)}</span>${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}${G.mode === "link" && G.gusers && G.gusers[i] && G.gusers[i].r != null ? `<span class="rt">${ratingTxt(G.gusers[i].r, G.gusers[i].rn)}</span>` : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
   if (G.mode === "link" && !s.daily && !s.rally && s.st !== "over" && G.me != null) {
     const mine = myTurn();
     $("score").innerHTML += `<div class="turnline${mine ? " mine" : ""}"><span class="pdot"></span>${mine ? (s.st === "chal" ? "You've been challenged" : "Your move") : G.awaitingSend ? "Send your link" : "Waiting on " + esc(s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn])}</div>`;
@@ -770,7 +806,7 @@ function render() {
   if (s.st === "over" && s.daily) $("chain").innerHTML = dailyResultHTML(s);
   else if (s.st === "over" && s.rally) $("chain").innerHTML = `<div class="note end"><h3 class="bebas" style="font-size:34px">Rally over: ${(s.mv && s.mv[0]) || 0} ${turnsWord((s.mv && s.mv[0]) || 0)}</h3><div class="fine">Usher stumped ${s.stumps || 0} time${s.stumps === 1 ? "" : "s"} · ${Object.keys(s.fu || {}).length} franchise${Object.keys(s.fu || {}).length === 1 ? "" : "s"} used</div></div>` + (G.final ? scoreCardHTML() : "");
   else if (s.st === "over" && G.mode === "link" && s.p.length === 2) $("chain").innerHTML = overCardHTML(s);
-  else if (s.st === "over") $("chain").innerHTML = `<div class="note end"><h3 class="bebas" style="font-size:34px">${esc(s.p[s.win] ?? "Nobody")} wins</h3>${typeof seriesLine === "function" ? seriesLine(s) + acctNudge(s) : ""}<div class="fine">${s.hs.length} rounds · longest chain ${Math.max(0, ...s.hs.map(h => h.n))}</div></div>` + (G.mode === "bot" && G.final ? scoreCardHTML() : "");
+  else if (s.st === "over") $("chain").innerHTML = `<div class="note end"><h3 class="bebas" style="font-size:34px">${esc(s.p[s.win] ?? "Nobody")} wins</h3>${typeof seriesLine === "function" ? ratingLine(s) + seriesLine(s) + acctNudge(s) : ""}<div class="fine">${s.hs.length} rounds · longest chain ${Math.max(0, ...s.hs.map(h => h.n))}</div></div>` + (G.mode === "bot" && G.final ? scoreCardHTML() : "");
   const fuKeys = Object.values(s.fu || {});
   $("fuLine").classList.toggle("hidden", !fuKeys.length);
   $("fuLine").textContent = fuKeys.length ? "Franchises used this game: " + fuKeys.map(k => { const i = Marquee.itemIdx(DB, k); return i == null ? "?" : DB.mTitle[i]; }).join(" · ") : "";
@@ -996,8 +1032,8 @@ async function route() {
   if (!h.startsWith("m1-") && !h.startsWith("2-") && !h.startsWith("g-")) return;
   try {
     let s;
-    G.gusers = null; G.series = null;
-    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = j.series || null; }
+    G.gusers = null; G.series = null; G.rated = null;
+    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = j.series || null; G.rated = j.rated || null; }
     else { s = h.startsWith("2-") ? unpackLink(h) : await Marquee.decode(h); G.gv = 0; }
     if (s.ch.some(it => Marquee.itemIdx(DB, it) == null)) throw new Error("unknown title");
     G.awaitingSend = false; G.me = null;
@@ -1089,7 +1125,7 @@ async function srvSave(s, notice) {
       body: JSON.stringify({ state: s, baseV: G.gv || 0, seat: G.me, ep: pushEp() || null, notice, from: G.fromGid || null }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 409 && j.state) { G.gv = j.v; G.s = j.state; G.awaitingSend = false; render(); toast("They already moved. Here's the latest."); return false; }
-    if (r.ok) { G.gv = j.v; G.fromGid = null; if (j.users) G.gusers = j.users; if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
+    if (r.ok) { G.gv = j.v; G.fromGid = null; if (j.users) G.gusers = j.users; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
   } catch (e) {}
   return false;
 }
@@ -1101,7 +1137,7 @@ async function srvLoad(gid) {
 function claimSeat(gid, seat) {
   const ep = pushEp(); if (seat == null || (!ep && !acct())) return;
   fetch("/api/game/" + gid + "/seat", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ seat, ep: ep || null }) })
-    .then(r => r.json()).then(j => { if (j && j.users) G.gusers = j.users; }).catch(() => {});
+    .then(r => r.json()).then(j => { if (j && j.users) { G.gusers = j.users; if (G.s && G.s.gid === gid) render(); } }).catch(() => {});
 }
 // While you wait, check for their move every few seconds, so a game left open updates by itself.
 setInterval(async () => {
@@ -1111,7 +1147,7 @@ setInterval(async () => {
   try {
     const j = await srvLoad(s.gid);
     if (j.v > (G.gv || 0)) {
-      G.gv = j.v; G.s = j.state; G.gusers = j.users || G.gusers; G.series = j.series || G.series; G.awaitingSend = false; G.lastTn = null; saveGameRow(G.s, "g-" + s.gid); render();
+      G.gv = j.v; G.s = j.state; G.gusers = j.users || G.gusers; G.series = j.series || G.series; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } G.awaitingSend = false; G.lastTn = null; saveGameRow(G.s, "g-" + s.gid); render();
       if (myTurn()) { toast("Your turn!"); document.title = "● Your turn — Marquee"; }
     }
   } catch (e) {} finally { G.polling = false; }
@@ -1252,9 +1288,9 @@ const acct = () => store.get("acct", null);
 const authH = () => { const a = acct(); return a && a.token ? { authorization: "Bearer " + a.token } : {}; };
 let authMode = "signup";
 function paintAcct() {
-  const a = acct();
-  $("acctName").textContent = a ? a.name : "Sign in";
-  $("acctAv").textContent = a ? a.name[0].toUpperCase() : "?";
+  const a = acct(), m = a && G.meData && G.meData.u === a.u ? G.meData : null;
+  $("acctName").innerHTML = a ? esc(a.name) + (m && m.rn ? `<span class="rt">· ${ratingTxt(m.rating, m.rn)}</span>` : "") : "Sign in";
+  $("acctAv").outerHTML = `<span id="acctAv">${a ? avatarHTML({ u: a.u, name: a.name, av: m ? m.av : 0 }) : '<span class="av">?</span>'}</span>`;
 }
 function openAuth(mode) {
   authMode = mode || "signup";
@@ -1301,20 +1337,85 @@ async function loadMe() {
   try {
     const r = await fetch("/api/me", { headers: authH(), cache: "no-store" });
     if (r.status === 401) { store.set("acct", null); paintAcct(); return null; }
-    G.meData = await r.json(); renderMyGames(); return G.meData;
+    G.meData = await r.json(); renderMyGames(); paintAcct(); return G.meData;
   } catch (e) { return null; }
 }
-async function openProfile() {
-  const a = acct(); if (!a) return openAuth("login");
-  $("pfName").textContent = a.name; $("pfAv").textContent = a.name[0].toUpperCase();
-  $("pfRec").innerHTML = ""; $("pfH2h").innerHTML = '<p class="fine">Loading…</p>';
+const ratingTxt = (r, rn) => r == null ? "–" : r + (rn != null && rn < 5 ? "?" : "");
+function avatarHTML(x, size) {
+  const nm = (x && x.name) || "?", st = size ? `width:${size}px;height:${size}px;font-size:${Math.round(size * .56)}px` : "";
+  return `<span class="avt" style="${st}">${x && x.av && x.u ? `<img src="/api/avatar/${esc(x.u)}?v=${x.av}" alt="" loading="lazy">` : esc(nm[0].toUpperCase())}</span>`;
+}
+const withStart = rh => (rh && rh.length && rh.length < 40 ? [[0, 800]] : []).concat(rh || []);
+function sparkHTML(rh) {
+  rh = withStart(rh); if (rh.length < 2) return "";
+  const v = rh.map(x => x[1]), lo = Math.min(...v), hi = Math.max(...v), span = Math.max(20, hi - lo), W = 300, H = 70;
+  const pts = v.map((y, i) => [i / (v.length - 1) * W, H - 6 - (y - lo) / span * (H - 12)]);
+  const line = pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon points="0,${H} ${line} ${W},${H}" fill="#1f5eff22"/><polyline points="${line}" fill="none" stroke="#1f5eff" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="#1f5eff"/></svg><div class="fine"><span>Low ${lo}</span><span>Last ${v.length - (rh[0][0] === 0 ? 1 : 0)} game${v.length - (rh[0][0] === 0 ? 1 : 0) === 1 ? "" : "s"}</span><span>High ${hi}</span></div>`;
+}
+function recTiles(m) {
+  const rk = m.rk || {}, t = (k, label) => { const x = rk[k] || { w: 0, l: 0 }; return `<div><b>${x.w}–${x.l}</b><span>${label}</span><small>${x.w + x.l ? Math.round(x.w / (x.w + x.l) * 100) + "% wins" : "no games"}</small></div>`; };
+  return t("bot", "vs Bots") + t("duo", "1v1") + t("party", "Party");
+}
+async function openProfile(name) {
+  const a = acct(), own = !name || (a && name.toLowerCase() === a.u);
+  if (own && !a) return openAuth("login");
+  G.pfOwn = own;
+  $("pfName").textContent = own ? a.name : name; $("pfAv").innerHTML = avatarHTML({ name: own ? a.name : name }); $("pfRating").textContent = "–"; $("pfDelta").textContent = ""; $("pfMeta").textContent = "";
+  $("pfCam").classList.toggle("hidden", !own); $("pfAvBtn").disabled = !own; $("pfPhotoRow").classList.add("hidden");
+  $("pfH2hBox").classList.toggle("hidden", !own); $("pfOut").classList.toggle("hidden", !own); $("pfVs").innerHTML = "";
+  $("pfRec").innerHTML = ""; $("pfSpark").classList.add("hidden"); if (own) $("pfH2h").innerHTML = '<p class="fine">Loading…</p>';
   sheet("profileSheet", true);
-  const m = await loadMe(); if (!m) { $("pfH2h").innerHTML = '<p class="fine">Couldn\'t load your record.</p>'; return; }
-  const pct = m.played ? Math.round(m.won / m.played * 100) + "%" : "–";
-  $("pfRec").innerHTML = `<div><b>${m.won}</b><span>Wins</span></div><div><b>${m.played - m.won}</b><span>Losses</span></div><div><b>${pct}</b><span>Win rate</span></div>`;
-  $("pfH2h").innerHTML = m.h2h.length ? m.h2h.map(h => `<div class="h2h"><span><b>vs ${esc(h.name)}</b><br><span class="fine">${h.games} game${h.games === 1 ? "" : "s"} · ${h.w > h.l ? "you lead" : h.w < h.l ? "they lead" : "tied"}</span></span><span class="sc">${h.w}<i>–</i>${h.l}</span></div>`).join("")
+  let m;
+  if (own) m = await loadMe();
+  else try { const r = await fetch("/api/user/" + encodeURIComponent(name), { headers: authH(), cache: "no-store" }); m = r.ok ? await r.json() : null; } catch (e) { m = null; }
+  if (!m) { $("pfMeta").textContent = "Couldn't load this profile."; return; }
+  $("pfName").textContent = m.name; $("pfAv").innerHTML = avatarHTML(m);
+  $("pfRating").textContent = ratingTxt(m.rating, m.rn);
+  const rh2 = withStart(m.rh), last = rh2.length > 1 ? rh2[rh2.length - 1][1] - rh2[rh2.length - 2][1] : 0;
+  $("pfDelta").innerHTML = last ? `<span class="${last > 0 ? "up" : "dn"}">${last > 0 ? "+" : ""}${last}</span>` : "";
+  $("pfMeta").textContent = m.rn ? `Peak ${m.peak} · ${m.rn} rated game${m.rn === 1 ? "" : "s"}${m.rn < 5 ? " · provisional" : ""}` : "Unrated. Play a bot, a 1v1 or a Party game to get a rating.";
+  $("pfPhotoRow").classList.toggle("hidden", !own || !m.av);
+  const sp = sparkHTML(m.rh); $("pfSpark").innerHTML = sp; $("pfSpark").classList.toggle("hidden", !sp);
+  $("pfRec").innerHTML = recTiles(m);
+  if (!own && m.vs && m.vs.games) $("pfVs").innerHTML = `<div class="h2h" style="cursor:default"><span><b>Your record vs ${esc(m.name)}</b><br><span class="fine">${m.vs.games} game${m.vs.games === 1 ? "" : "s"}</span></span><span class="sc">${m.vs[a.u] || 0}<i>–</i>${m.vs[m.u] || 0}</span></div>`;
+  if (own) $("pfH2h").innerHTML = m.h2h.length ? m.h2h.map(h => `<button class="h2h" data-user="${esc(h.name)}"><span class="who">${avatarHTML({ u: h.opp, name: h.name, av: h.av })}<span><b>vs ${esc(h.name)}</b><br><span class="fine">${h.r != null ? h.r + " · " : ""}${h.games} game${h.games === 1 ? "" : "s"} · ${h.w > h.l ? "you lead" : h.w < h.l ? "they lead" : "tied"}</span></span></span><span class="sc">${h.w}<i>–</i>${h.l}</span></button>`).join("")
     : '<p class="fine">Finish a 1v1 against a friend who has an account and your record shows up here.</p>';
 }
+$("pfH2h").addEventListener("click", e => { const b = e.target.closest("[data-user]"); if (b) openProfile(b.dataset.user); });
+// profile photo: crop to a square, shrink, upload
+$("pfAvBtn").onclick = () => { if (G.pfOwn) $("pfFile").click(); };
+$("pfFile").onchange = async () => {
+  const f = $("pfFile").files[0]; $("pfFile").value = ""; if (!f) return;
+  try {
+    const img = new Image(), src = URL.createObjectURL(f);
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = src; });
+    let data = "";
+    for (const [px, q] of [[320, .85], [256, .78], [200, .7], [160, .6]]) {
+      const c = document.createElement("canvas"); c.width = c.height = px;
+      const side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+      c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, px, px);
+      data = c.toDataURL("image/jpeg", q); if (data.length < 88000) break;
+    }
+    URL.revokeObjectURL(src);
+    toast("Uploading photo…");
+    const r = await fetch("/api/me/avatar", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ data }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "Upload failed");
+    if (G.meData) G.meData.av = j.av; paintAcct(); openProfile(); toast("Photo updated");
+  } catch (e) { toast(e.message && !/Event/.test(e.message) ? e.message : "Couldn't use that photo. Try a JPG or PNG."); }
+};
+$("pfRemove").onclick = async () => {
+  try { const r = await fetch("/api/me/avatar", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ data: null }) }); if (r.ok) { if (G.meData) G.meData.av = 0; paintAcct(); openProfile(); } } catch (e) {}
+};
+// rating line for the end of a game
+setTimeout(paintAcct, 0);
+function ratingLine(s) {
+  const a = acct(); if (!a) return "";
+  const x = G.mode === "link" ? G.rated && G.rated[a.u] : G.mode === "live" ? G.liveRated && G.liveRated[s.rid] && G.liveRated[s.rid][a.u] : null;
+  if (!x) return "";
+  return `<div class="oc-rating">Rating <b>${x.r}</b><span class="${x.d >= 0 ? "up" : "dn"}">${x.d >= 0 ? "+" : ""}${x.d}</span></div>`;
+}
+
 function acctNudge(s) {
   if (acct() || G.mode !== "link" || s.p.length !== 2) return "";
   return `<div class="fine" style="margin-top:6px"><button class="link" onclick="document.getElementById('acctBtn').click()">Make an account</button> to track your record against ${esc(s.p[1 - (G.me || 0)])}.</div>`;
@@ -1334,7 +1435,7 @@ function overCardHTML(s) {
   const colors = ["#e8b923", "#1f5eff", "#c4162f", "#7b3fe4", "#2bb673"];
   const conf = won ? `<div class="confetti">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 7) * 0.12}s"></i>`).join("")}</div>` : "";
   return `<div class="overcard ${won ? "win" : lost ? "lose" : ""}">${conf}<div class="oc-kicker">Final · ${s.hs.length} round${s.hs.length === 1 ? "" : "s"}</div><h3>${title}</h3>${sub ? `<div class="oc-sub">${sub}</div>` : ""}
-    ${seriesLine(s)}
+    ${ratingLine(s)}${seriesLine(s)}
     <div class="oc-stats"><div><b>${s.hs.length}</b><span>Rounds</span></div><div><b>${longest}</b><span>Longest chain</span></div><div><b>${me != null && s.mv ? s.mv[me] || 0 : (s.mv || []).reduce((a, b) => a + b, 0)}</b><span>${me != null ? "Your moves" : "Moves"}</span></div></div>
     ${acctNudge(s).replace('class="fine" style="margin-top:6px"', 'class="oc-nudge"')}</div>`;
 }
@@ -1662,17 +1763,32 @@ function recordBotScore(s) {
   const lv = s.rally ? "rally" : s.bot.lv, score = (s.mv && s.mv[0]) || 0, prevBest = store.get("best:" + lv, 0);
   if (score > prevBest) store.set("best:" + lv, score);
   G.final = { lv, score, newBest: score > prevBest && score > 0, prevBest, posted: null, won: s.win === 0 };
+  if (!s.rally && s.bot && s.rid && acct()) {
+    const fin = G.final;
+    fetch("/api/rate/bot", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ lv: s.bot.lv, rid: s.rid, won: s.win === 0 }) })
+      .then(r => r.ok ? r.json() : null).then(j => { if (j && j.r) { fin.rated = j; if (G.final === fin && G.s === s) render(); loadMe(); } }).catch(() => {});
+  }
 }
 function scoreCardHTML() {
   const f = G.final, L = lbName(f.lv), canPost = dbx && f.score > 0 && !f.posted;
   return `<div class="note" id="scoreCard"><div class="lbhead"><div><div class="fine">${f.lv === "rally" ? "Rally" : "vs " + esc(L)} · your score</div><div class="big">${f.score} <span style="font-size:24px">${turnsWord(f.score)}</span></div></div>
     <div class="fine" style="text-align:right">${f.newBest ? "<b style='color:var(--good)'>New personal best</b>" : f.prevBest ? "Your best: " + f.prevBest : ""}</div></div>
     ${canPost ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post to leaderboard</button></div>` : ""}
+    ${G.final.lv !== "rally" && !G.final.daily ? (G.final.rated ? `<div class="oc-rating" style="margin:8px 0 0">Rating <b>${G.final.rated.r}</b><span class="${G.final.rated.d >= 0 ? "up" : "dn"}">${G.final.rated.d >= 0 ? "+" : ""}${G.final.rated.d}</span></div>` : !acct() ? `<p class="fine" style="margin:8px 0 0"><button class="link" style="min-height:0;padding:0" onclick="document.getElementById('acctBtn').click()">Make an account</button> to earn a rating from bot games.</p>` : "") : ""}
     <p class="fine" id="postMsg">${f.posted ? "Posted as " + esc(f.posted.ini) + "." : dbx ? "" : ""}</p>
     <ol class="lb" id="lbGame"></ol></div>`;
 }
 async function loadBoard(lv, list, note) {
   if (!list) return;
+  if (lv === "rated") {
+    if (note) note.textContent = "Loading…";
+    try {
+      const j = await (await fetch("/api/top", { cache: "no-store" })).json(), a = acct();
+      list.innerHTML = j.rows.map((r, i) => `<li class="rated${a && a.u === r.u ? " me" : ""}" data-user="${esc(r.name)}">${avatarHTML(r)}<span class="nm">${esc(r.name)}</span><span class="rr">${ratingTxt(r.rating, r.rn)}</span></li>`).join("");
+      if (note) note.textContent = j.rows.length ? "Elo ratings from bots, 1v1s and Party rooms. ? means provisional (under 5 games)." : "No rated players yet. Make an account and play a bot to get on the board.";
+    } catch (e) { if (note) note.textContent = "Couldn't load ratings."; }
+    return;
+  }
   if (lv === "daily") lv = "daily-" + todayN();
   const unit = n => lv.startsWith("daily-") ? "pts" : turnsWord(n);
   if (!dbx) { list.innerHTML = ""; if (note) note.textContent = "Couldn't reach the leaderboard."; return; }
@@ -1742,6 +1858,7 @@ async function liveEnter(code, create) {
     });
   } catch (e) { return toast(e && e.code === "invalid_argument" ? "You can view but not play here. Ask the owner to add you as an Editor." : (e.message || "Couldn't join")); }
   G.live = { code, uid, ref, players: [], host: null, ts: 0 };
+  if (acct()) fetch("/api/room/claim", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ room: code, uid }) }).catch(() => {});
   if (G.liveUnsub) G.liveUnsub();
   let loaded = false; const tmo = setTimeout(() => { if (!loaded) toast("Can't reach the room yet…"); }, 10000);
   G.liveUnsub = ref.onSnapshot(snap => {
@@ -1752,6 +1869,14 @@ async function liveEnter(code, create) {
     sheet("liveSheet", false);
     const wasMine = G.mode === "live" && myTurn();
     G.mode = "live"; G.s = d.state; show("game"); render();
+    if (d.state && d.state.st === "over" && d.state.rid && acct()) {
+      G.liveRated = G.liveRated || {};
+      if (!(d.state.rid in G.liveRated)) {
+        G.liveRated[d.state.rid] = null; const rid = d.state.rid;
+        setTimeout(() => fetch("/api/rate/group", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ room: code }) })
+          .then(r => r.ok ? r.json() : null).then(j => { if (j && j.rated) { G.liveRated[rid] = j.rated; if (G.s && G.s.rid === rid) render(); loadMe(); } }).catch(() => {}), 400);
+      }
+    }
     if (!wasMine && myTurn()) { toast("Your turn!"); document.title = "● Your turn — Marquee"; try { navigator.vibrate && navigator.vibrate(120); } catch {} }
     else if (!myTurn()) document.title = "Marquee — the movie chain game";
   }, e => toast("Lost the room connection: " + (e.code || "")));

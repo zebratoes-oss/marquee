@@ -203,6 +203,7 @@
       cg: null, sk: 0, lr: null, hs: [], win: null, mv: names.map(() => 0), fu: {}, rally: !!opts.rally, stumps: 0, ru: [], bot: opts.bot || null, tm: opts.timer || 0,
       sm: ["a", "m", "r"].includes(opts.start) ? opts.start : "a" };
     if (opts.lives && opts.lives !== MAX_LETTERS) g.lv = Math.max(1, Math.min(5, opts.lives | 0));
+    g.rid = Math.random().toString(36).slice(2, 10).padEnd(8, "0");   // game id for ratings
     g.k0 = rollK0(g);
     return g;
   }
