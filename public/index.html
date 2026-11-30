@@ -72,6 +72,13 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 @keyframes flick{0%,90%,100%{opacity:1}91%{opacity:.7}92%{opacity:1}95%{opacity:.82}96%{opacity:1}}
 .ribbon{display:inline-block;font:400 clamp(15px,4.4vw,21px)/1 "Bebas Neue",sans-serif;letter-spacing:.32em;color:#16110f;background:#f8f4ee;padding:7px 12px 6px 18px;border-radius:3px;box-shadow:0 2px 0 #0009;margin:2px 0 8px}
 @media(prefers-reduced-motion:reduce){.spot,.bulbs,.title{animation:none}}
+.phbox{width:min(270px,72vw);aspect-ratio:3/4;margin:12px auto 8px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:14px;box-shadow:0 10px 30px #0003}
+.phbox img{width:100%;height:100%;object-fit:cover;display:block}
+.phbox .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--crimson);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tipcard{margin:14px 0 4px;border:1px dashed var(--blue);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.tipcard b{display:block;margin-bottom:4px}.tipcard ol{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+.tipcard .row{margin-top:10px}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -242,6 +249,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       <button class="mode" data-mode="local"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span><span><b>Pass &amp; play</b><span>One phone, up to 6 players, optional shot clock.</span></span><span></span></button>
       <button class="mode" data-mode="live" id="liveBtn"><span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></span><span><b>Live room</b><span id="liveSub">Groups of 3 to 6, live. Share a room code.</span></span><span></span></button>
     </div>
+    <section class="note" id="openLink"><h2 style="font-size:26px">Open a game link</h2><div class="row" style="margin-top:8px"><input class="inp" id="openLinkInp" placeholder="Paste a link a friend texted you" aria-label="Game link" style="flex:1"><button class="btn primary" id="openLinkGo">Open</button></div></section>
     <section class="note hidden" id="myGames"><h2 style="font-size:30px">Your text games</h2><div id="myGamesList" style="display:grid;gap:8px;margin-top:8px"></div><p class="fine" style="margin:8px 0 0">Open the newest link your friend texts you to update a game.</p></section>
     <section class="note" id="lbHome"><div class="lbhead"><h2 style="font-size:30px">Leaderboards</h2><div class="pchips" id="lbTabs"></div></div>
       <p class="fine" style="margin:4px 0 0">Daily = rarity points today. Rally and personas = turns you take in one game.</p>
@@ -296,6 +304,13 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div class="field hidden" id="ltmBox"><label>Shot clock</label><div class="seg" id="ltm"><button data-v="0">Off</button><button data-v="60">1 min</button><button data-v="120" aria-pressed="true">2 min</button><button data-v="300">5 min</button></div><p class="fine" style="margin:6px 0 0">Each person's clock starts the moment they open your link, and reopening it doesn't reset it.</p></div>
   <div class="field hidden" id="tmBox"><label>Shot clock per turn</label><div class="seg" id="tm"><button data-v="0" aria-pressed="true">Off</button><button data-v="30">30s</button><button data-v="60">60s</button><button data-v="90">90s</button></div></div>
   <div class="row" style="margin-top:16px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="startBtn">Start</button></div>
+</div></div></div>
+
+<div class="sheet hidden" id="photoSheet"><div><div class="wrap" style="text-align:center">
+  <h2 id="phName" style="font-size:34px;margin-top:4px"></h2>
+  <div class="phbox" id="phBox"></div>
+  <p class="fine" id="phCredit" style="min-height:1.2em"></p>
+  <div class="row"><a class="btn" id="phMore" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none">More photos</a><button class="btn primary" data-close>Close</button></div>
 </div></div></div>
 
 <div class="sheet hidden" id="installSheet"><div><div class="wrap">
@@ -446,7 +461,7 @@ function stubHTML(item, by) {
   const who = by != null && G.s ? `<span class="s"> · ${esc(G.s.p[by])}</span>` : "";
   if (kind === "m") return `<div class="stub m">${posterHTML(idx)}<div><div class="t">${esc(DB.mTitle[idx])}${badge}</div><div class="s">${DB.mYear[idx] || ""}${DB.mRating[idx] ? " · ★ " + DB.mRating[idx].toFixed(1) : ""}${who}</div></div><a href="${DB.imdbUrl("m", idx)}" target="_blank" rel="noopener">IMDb</a></div>`;
   const tag = DB.dupTag(idx), played = by != null && G.s ? "Played by " + esc(G.s.p[by]) : "";
-  return `<div class="stub a"><a class="pic" href="${photoUrl(idx)}" target="_blank" rel="noopener" aria-label="See photos of ${esc(DB.aName[idx])}">${monoHTML(idx)}</a><div><div class="t"><a class="pic" href="${photoUrl(idx)}" target="_blank" rel="noopener" title="See photos">${esc(DB.aName[idx])}${CAM}</a>${tag ? " " + esc(tag) : ""}${badge}</div><div class="s">${played}</div></div><a href="${DB.imdbUrl("a", idx)}" target="_blank" rel="noopener">IMDb</a></div>`;
+  return `<div class="stub a"><a class="pic" data-a="${idx}" href="${photoUrl(idx)}" target="_blank" rel="noopener" aria-label="See photos of ${esc(DB.aName[idx])}">${monoHTML(idx)}</a><div><div class="t"><a class="pic" data-a="${idx}" href="${photoUrl(idx)}" target="_blank" rel="noopener" title="See photos">${esc(DB.aName[idx])}${CAM}</a>${tag ? " " + esc(tag) : ""}${badge}</div><div class="s">${played}</div></div><a href="${DB.imdbUrl("a", idx)}" target="_blank" rel="noopener">IMDb</a></div>`;
 }
 
 /* ---------------- setup */
@@ -631,7 +646,7 @@ function render() {
   const fuKeys = Object.values(s.fu || {});
   $("fuLine").classList.toggle("hidden", !fuKeys.length);
   $("fuLine").textContent = fuKeys.length ? "Franchises used this game: " + fuKeys.map(k => { const i = Marquee.itemIdx(DB, k); return i == null ? "?" : DB.mTitle[i]; }).join(" · ") : "";
-  $("feedEnd").innerHTML = G.mode === "bot" && G.quip && s.bot ? `<div class="quip"><span>${esc(Marquee.persona(s.bot.lv).emoji)}</span><p>${esc(G.quip)}</p></div>` : "";
+  $("feedEnd").innerHTML = G.mode === "bot" && G.quip && s.bot ? `<div class="quip"><span>${esc(Marquee.persona(s.bot.lv).emoji)}</span><p>${esc(G.quip)}</p></div>` : (typeof alertTip === "function" ? alertTip(s) : "");
   renderDock();
   if (s.daily) animateWalker(s);
   requestAnimationFrame(() => { $("feed").scrollTop = $("feed").scrollHeight; });
@@ -854,7 +869,12 @@ async function route() {
     G.awaitingSend = false; G.me = null;
     if (s.gid) {
       let me = linkMe(s);
-      if (me == null && s.p.length === 2 && s.st !== "over") { me = s.tn; setLinkMe(s, me); } // 1v1: whoever opens a fresh link is the one who's up
+      if (me == null && s.p.length === 2 && s.st !== "over") {               // 1v1: work out which seat this phone is
+        const mine = myName(), idx = mine ? s.p.indexOf(mine) : -1;
+        if (s.p[s.tn] === FRIEND || (idx === s.tn)) me = s.tn;
+        else if (idx >= 0 && s.p.indexOf(mine, idx + 1) < 0) me = idx;
+        if (me != null) setLinkMe(s, me);
+      }
       G.me = me;
       saveGameRow(s, s.gid && G.gv ? "g-" + s.gid : h);
       if (me != null) claimSeat(s.gid, me);
@@ -1006,6 +1026,77 @@ async function buildNotice(prev, s) {
   } catch (e) {}
   return { notice: { title, body } };
 }
+/* ---------------- actor photos (Wikidata by IMDb id, then Wikipedia) */
+const PHOTO = {};
+async function actorPhoto(a) {
+  const nm = "nm" + String(parseInt(DB.aId[a], 36)).padStart(7, "0");
+  if (PHOTO[nm] !== undefined) return PHOTO[nm];
+  let res = null, article = null;
+  try {
+    const q = `SELECT ?img ?article WHERE { ?p wdt:P345 "${nm}" . OPTIONAL { ?p wdt:P18 ?img } OPTIONAL { ?article schema:about ?p ; schema:isPartOf <https://en.wikipedia.org/> } } LIMIT 1`;
+    const j = await (await fetch("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), { headers: { Accept: "application/sparql-results+json" } })).json();
+    const b = j.results && j.results.bindings && j.results.bindings[0];
+    if (b && b.article) article = b.article.value;
+    if (b && b.img) {
+      const src = b.img.value.replace(/^http:/, "https:"), file = decodeURIComponent(src.split("/").pop());
+      res = { src: src + "?width=480", page: "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(file.replace(/ /g, "_")), credit: "Wikimedia Commons" };
+    }
+  } catch (e) {}
+  if (!res) {
+    try {
+      const base = "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=480";
+      const url = article ? base + "&titles=" + encodeURIComponent(decodeURIComponent(article.split("/wiki/").pop())) : base + "&generator=search&gsrlimit=1&gsrsearch=" + encodeURIComponent(DB.aName[a] + " actor");
+      const j = await (await fetch(url)).json();
+      const pg = j.query && j.query.pages && Object.values(j.query.pages)[0];
+      if (pg && pg.thumbnail) res = { src: pg.thumbnail.source, page: pg.fullurl, credit: "Wikipedia", guess: !article };
+    } catch (e) {}
+  }
+  PHOTO[nm] = res; return res;
+}
+async function showPhoto(a) {
+  const name = DB.aName[a] + (DB.dupTag(a) ? " " + DB.dupTag(a) : "");
+  $("phName").textContent = name; $("phMore").href = photoUrl(a);
+  $("phBox").innerHTML = '<div class="spin" aria-label="Loading photo"></div>'; $("phCredit").textContent = "";
+  sheet("photoSheet", true);
+  const p = await actorPhoto(a);
+  if ($("phName").textContent !== name) return;           // they already opened someone else
+  if (!p) { $("phBox").textContent = "No photo found."; return; }
+  const img = new Image(); img.alt = DB.aName[a]; img.referrerPolicy = "no-referrer";
+  img.onload = () => { $("phBox").innerHTML = ""; $("phBox").appendChild(img); };
+  img.onerror = () => { $("phBox").textContent = "Couldn't load the photo."; };
+  img.src = p.src;
+  $("phCredit").innerHTML = `Photo: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.credit)}</a>${p.guess ? " · best match" : ""}`;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a.pic[data-a]"); if (!a || !DB) return;
+  e.preventDefault(); showPhoto(+a.dataset.a);
+});
+
+/* ---------------- alert instructions inside a text game */
+function alertTip(s) {
+  if (G.mode !== "link" || !s || s.st === "over" || alertsOn() || store.get("tipHidden:" + s.gid, false)) return "";
+  const ios = isIOS && !standalone();
+  const steps = ios
+    ? `<ol><li>Tap <b>Copy game link</b> below.</li><li>In Safari, tap <b>Share → Add to Home Screen</b>.</li><li>Open <b>Marquee</b> from your Home Screen, paste the link into <b>Open a game link</b>, then tap <b>Turn on alerts</b>.</li></ol>
+       <div class="row"><button class="btn" data-tip="copy">Copy game link</button><button class="btn ghost" data-tip="hide">Not now</button></div>`
+    : `<div class="fine">You'll get a notification every time it's your move, even with the site closed.</div>
+       <div class="row"><button class="btn primary" data-tip="on">Turn on alerts</button><button class="btn ghost" data-tip="hide">Not now</button></div>`;
+  return `<div class="tipcard"><b>Get a ping when it's your turn</b>${steps}</div>`;
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-tip]"); if (!t || !G.s) return;
+  if (t.dataset.tip === "on") return enableAlerts();
+  if (t.dataset.tip === "hide") { store.set("tipHidden:" + G.s.gid, true); render(); return; }
+  if (t.dataset.tip === "copy") { const ok = await copyPlain(ARTIFACT_URL + "#g-" + G.s.gid); toast(ok ? "Game link copied" : "Couldn't copy. Use the link from your texts."); }
+});
+
+/* ---------------- open a pasted game link (for the Home Screen app, which has no address bar) */
+$("openLinkGo").onclick = () => {
+  const v = $("openLinkInp").value.trim(), m = /#((?:g-|2-|m1-)[A-Za-z0-9-]+)/.exec(v) || /^((?:g-|2-|m1-)[A-Za-z0-9-]+)$/.exec(v);
+  if (!m) return toast("Paste the whole game link from your texts");
+  $("openLinkInp").value = ""; if (location.hash === "#" + m[1]) route(); else location.hash = m[1];
+};
+
 function describeMove(prev, s) {
   if (s.rd !== prev.rd || s.st === "over") {
     const lr = s.lr; return lr ? `Round ${lr.rd} over: ${s.p[lr.loser]} takes a letter. ${whyText(lr)}` : "";
