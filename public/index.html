@@ -332,6 +332,44 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .lk-sc{margin-top:12px;border-radius:18px;padding:16px;border:2px solid #7fd34e;background:radial-gradient(120% 80% at 50% 0,#eaffdc,var(--card) 70%);text-align:center}
 .lk-sc h3{font:400 48px/1 "Bebas Neue",sans-serif;margin:4px 0;color:#1d4d12}
 .lk-sc .par{margin-top:10px;text-align:left;font-size:14px;background:var(--bg);border-radius:12px;padding:10px}
+/* ---- Connect */
+.cxcard{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:0;border-radius:18px;padding:14px;margin-bottom:10px;background:linear-gradient(135deg,#0f766e,#115e59);color:#fff!important;box-shadow:0 5px 0 #0b3f3b;font:inherit;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.cxcard:active{transform:translateY(3px);box-shadow:0 2px 0 #0b3f3b}
+.cxcard b{display:block;font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.03em}.cxcard span span{font-size:13px;opacity:.9}
+.cxcard .chev{font-size:26px;opacity:.8}
+.cx-chain{display:grid;justify-items:center;gap:2px;position:relative}
+.cx-chain::before{content:"";position:absolute;top:4px;bottom:4px;width:2px;background:#ffffff66}
+.cx-chain i{position:relative;width:10px;height:10px;border-radius:50%;background:#fff}.cx-chain i.m{width:14px;height:6px;border-radius:2px;background:#5eead4}
+#connect .cx-wrap{padding:10px 14px 20px}
+.cx-levels{display:grid;gap:12px;margin-top:6px}
+.cx-lv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:16px;font:inherit;color:inherit;cursor:pointer;box-shadow:0 4px 0 var(--line)}
+.cx-lv:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.cx-lv .pips{display:flex;gap:4px}.cx-lv .pips i{width:10px;height:26px;border-radius:4px;background:var(--line)}.cx-lv .pips i.on{background:#0f766e}
+.cx-lv b{font:400 28px/1 "Bebas Neue",sans-serif;letter-spacing:.03em}.cx-lv small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.cx-lv em{display:block;font-style:normal;font-size:12px;color:#0f766e;font-weight:700;margin-top:4px}
+.cx-h{font:400 40px/1 "Bebas Neue",sans-serif;margin:8px 0 2px}.cx-p{color:var(--muted);margin:0 0 6px}
+.cx-board{position:relative;margin-top:4px}
+.cx-end{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 12px}
+.cx-end .mono{width:56px;height:56px;font-size:20px;cursor:zoom-in}
+.cx-end small{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#0f766e}.cx-end b{display:block;font:400 26px/1 "Bebas Neue",sans-serif;cursor:zoom-in}
+.cx-end.goal{border-style:dashed;border-color:#0f766e}
+.cx-end.goal.hit{border-style:solid;background:#ecfdf5}
+.cx-line{position:relative;margin-left:38px;padding:6px 0 6px 26px;border-left:3px solid #0f766e}
+.cx-line.gap{border-left-style:dashed;border-left-color:#99d5cc}
+.cx-node{position:relative;display:flex;align-items:center;gap:8px;margin:6px 0;min-height:32px}
+.cx-node::before{content:"";position:absolute;left:-34px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #0f766e}
+.cx-node.m::before{border-radius:3px;width:15px;height:9px;left:-35px;background:#0f766e}
+.cx-node .mono{width:32px;height:32px;font-size:12px}
+.cx-node button{border:0;background:none;padding:0;font:600 15px/1.2 inherit;color:inherit;font-family:inherit;cursor:pointer;text-align:left}
+.cx-node.m span{font-size:14px;font-style:italic;color:var(--muted)}
+.cx-node.cur::after{content:"";position:absolute;left:-38px;width:21px;height:21px;border-radius:50%;border:2px solid #14b8a6;animation:cxpulse 1.4s infinite}
+@keyframes cxpulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.cx-togo{display:inline-block;margin:4px 0;padding:4px 10px;border-radius:99px;background:#ccfbf1;color:#115e59;font-size:13px;font-weight:700}
+.cx-stats{display:flex;gap:8px;margin-top:10px}.cx-stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}.cx-stats b{display:block;font:400 26px/1 "Bebas Neue",sans-serif}.cx-stats span{font-size:12px;color:var(--muted)}
+.cx-won{margin-top:12px;border-radius:18px;padding:16px;text-align:center;background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff}
+.cx-won h3{font:400 44px/1 "Bebas Neue",sans-serif;margin:2px 0}.cx-won p{margin:4px 0;opacity:.92;font-size:14px}
+.cx-won .route{margin-top:10px;background:#ffffff1a;border-radius:12px;padding:10px;text-align:left;font-size:14px}
+.cx-won .row{margin-top:12px}.cx-won .btn{background:#fff;color:#134e4a}.cx-won .btn.primary{background:#5eead4;color:#042f2e}
+.shake{animation:cxshake .35s}@keyframes cxshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -516,9 +554,13 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       </div>
       <div class="menu-h">Solo</div>
       <div class="tiles2">
-        <button class="tilebtn t-red" data-mode="bot"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg></span><b>Practice</b><span>Nine bots, from Popcorn Pete to the Projectionist.</span></button>
+        <button class="tilebtn t-red" data-mode="bot"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg></span><b>Play the Bots</b><span>19 bots, from Tiny Tilly to Criterion Claire. Counts toward your rating.</span></button>
         <button class="tilebtn t-purple" data-mode="rally"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><b>Rally</b><span>One life, 30-second clock. Climb the leaderboard.</span></button>
       </div>
+      <button class="cxcard" id="cxCard">
+        <span class="cx-chain" aria-hidden="true"><i></i><i class="m"></i><i></i><i class="m"></i><i></i></span>
+        <span><b>Connect</b><span id="cxSub">Pick easy, medium or hard, then link two actors through their movies. Just for fun, no rating.</span></span><span class="chev">›</span>
+      </button>
       <button class="rowbtn" data-mode="local"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span><b>Pass &amp; play</b><span>One phone, up to 6 players around the table.</span></span><span class="chev">›</span></button>
     </div>
     <section class="hidden" id="myGames" style="margin:-4px 0 22px"><div class="menu-h" style="margin:0 2px 10px">Your 1v1 games</div><div id="myGamesList" style="display:grid;gap:8px"></div></section>
@@ -547,7 +589,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <details class="rules"><summary>How to play</summary>
       <ol>
         <li>1v1: you each play when you open the latest link, and your shot clock starts the moment you open it.</li>
-        <li>The opener names any actor. In Practice you can start chains with a movie, or random.</li>
+        <li>The opener names any actor. Against the bots you can start chains with a movie, or random.</li>
         <li>Next player names a movie that actor is in. Next names a different actor from that movie. Alternate from there. Nothing can repeat in a round.</li>
         <li><b>One movie per franchise per game:</b> once anyone plays a Twilight movie, no other Twilight movie can be used for the rest of the game. Sequels, prequels and spin-offs all count.</li>
         <li><b>Challenge:</b> on your turn, instead of answering, bet that the player before you couldn't continue the chain themselves. They must name a valid next link. If they can, you lose the round. If they can't, they do.</li>
@@ -566,7 +608,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <section class="note getbetter">
       <span class="gi"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.2 7.4 10.6 16M16.8 7.4 13.4 16M7.5 6h9"/></svg></span>
       <div><h2>Want to get better?</h2><p class="fine" style="margin:4px 0 0">The <b>Oracle of Bacon</b> maps how any two actors connect, movie by movie. Plug in names you get stuck on and you'll start seeing the web of who's worked with who.</p></div>
-      <div class="row"><a class="btn primary" href="https://oracleofbacon.org/" target="_blank" rel="noopener">Open the Oracle of Bacon</a><button class="btn" id="gbPractice">Practice vs bots</button></div>
+      <div class="row"><a class="btn primary" href="https://oracleofbacon.org/" target="_blank" rel="noopener">Open the Oracle of Bacon</a><button class="btn" id="gbPractice">Play the bots</button></div>
     </section>
     <footer class="fine" id="foot"></footer>
   </div>
@@ -584,16 +626,26 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <div class="lk-path" id="lkPath"></div>
     <div id="lkDone"></div>
   </div>
-  <div class="lk-pic hidden" id="lkPic" role="dialog" aria-modal="true" aria-label="Actor photo">
-    <div class="lk-pic-card"><button class="lk-pic-x" id="lkPicX" aria-label="Close">&times;</button>
-      <div class="lk-pic-img" id="lkPicImg"></div>
-      <div class="lk-pic-txt"><small id="lkPicRole"></small><b id="lkPicName"></b><p id="lkPicKnown"></p></div>
-    </div>
-  </div>
   <div class="dock" id="lkDock">
     <div class="prompt" id="lkPrompt"></div>
     <div class="compose"><div class="sugg hidden" id="lkSugg" role="listbox"></div><input class="inp" id="lkq" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Your answer"></div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="lkPick">Pick up</button></div>
+  </div>
+</main>
+
+<div class="lk-pic hidden" id="lkPic" role="dialog" aria-modal="true" aria-label="Actor photo">
+  <div class="lk-pic-card"><button class="lk-pic-x" id="lkPicX" aria-label="Close">&times;</button>
+    <div class="lk-pic-img" id="lkPicImg"></div>
+    <div class="lk-pic-txt"><small id="lkPicRole"></small><b id="lkPicName"></b><p id="lkPicKnown"></p></div>
+  </div>
+</div>
+<main id="connect" class="hidden">
+  <div class="top"><button class="link" id="cxBack" aria-label="Back to home">&larr; Home</button><div class="ttl" id="cxTtl">Connect</div><button class="link" id="cxLevelBtn">Level</button></div>
+  <div class="cx-wrap" id="cxWrap"></div>
+  <div class="dock hidden" id="cxDock">
+    <div class="prompt" id="cxPrompt"></div>
+    <div class="compose"><div class="sugg hidden" id="cxSugg" role="listbox"></div><input class="inp" id="cxq" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Your answer"></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="cxReveal">Show me</button><button class="btn ghost" id="cxSkip">New pair</button></div>
   </div>
 </main>
 
@@ -657,7 +709,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div id="pfVs"></div>
   <div id="pfFriendRow" style="margin:12px 0 0"></div>
   <div id="pfH2hBox"><h3 class="bebas" style="font-size:24px;margin-top:6px">Head to head</h3><div id="pfH2h"><p class="fine">Loading…</p></div></div>
-  <p class="fine" style="margin-top:12px">Ratings count Practice bots, 1v1s and Party rooms against signed-in players. Daily and Rally don't count.</p>
+  <p class="fine" style="margin-top:12px">Ratings only count head-to-head games: the bots, 1v1s and Party rooms against signed-in players. The dailies, Rally and Connect don't count.</p>
   <div class="row" style="margin-top:10px"><button class="btn ghost" id="pfOut">Log out</button><button class="btn primary" data-close>Done</button></div>
 </div></div></div>
 
@@ -798,7 +850,7 @@ let DB = null, META = null, DAILY = null;
 const G = { mode: null, s: null, sel: 0, hits: [], timerEnd: 0, botTimer: 0, live: null, lastTn: null };
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); }
-function show(id) { for (const s of ["home", "game", "links"]) $(s).classList.toggle("hidden", s !== id); }
+function show(id) { for (const s of ["home", "game", "links", "connect"]) $(s).classList.toggle("hidden", s !== id); }
 function sheet(id, on) { $(id).classList.toggle("hidden", !on); }
 document.addEventListener("click", e => { const c = e.target.closest("[data-close]"); if (c) c.closest(".sheet").classList.add("hidden"); });
 for (const sh of document.querySelectorAll(".sheet")) sh.addEventListener("click", e => { if (e.target === sh) sh.classList.add("hidden"); });
@@ -826,7 +878,7 @@ async function boot() {
     setTimeout(() => { DB.search("a", "aa"); DB.search("a", "zqxw zqxw"); DB.search("m", "zqxw zqxw"); }, 50); // warm both search indexes
   } catch (e) { $("lmsg").textContent = "Couldn't load the cast list. Reload to try again."; return; }
   $("loading").classList.add("hidden");
-  renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff(); setTimeout(refreshLinksCard, 60);
+  renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff(); setTimeout(() => { refreshLinksCard(); refreshCxCard(); }, 60);
   setTimeout(async () => { try { if (!("caches" in window)) return; const c = await caches.open("mq-open"), r = await c.match("/__open"); if (!r) return; const j = await r.json(); if (j && j.hash && j.hash === location.hash) { await c.delete("/__open"); G.lastOpen = Date.now(); } else takeParkedOpen(); } catch (e) {} }, 400);
   if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { if (acct()) return; toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 1500); }
   refreshDailyCard();
@@ -976,7 +1028,7 @@ let setupMode = null;
 function openSetup(mode) {
   setupMode = mode;
   const saved = store.get("names", ["", ""]);
-  const titles = { link: "1v1", bot: "Practice", local: "Pass & play", rally: "Rally" };
+  const titles = { link: "1v1", bot: "vs Bots", local: "Pass & play", rally: "Rally" };
   const notes = { link: "Play over text, 1v1 or a group. You go first: make your move, copy the link, paste it in your chat. Whoever's up opens it and plays.", bot: "You go first. Your name:", local: "Hand the phone around. Turn order follows this list.",
     rally: "Keep a single chain going with the Usher. You get one life: three misses in a turn, giving up, or running out the 30-second clock ends it. Nothing can repeat all rally, and the Usher gets tougher the longer you last. Your score is how many turns you take." };
   $("setupTitle").textContent = titles[mode]; $("setupNote").textContent = notes[mode];
@@ -1192,7 +1244,7 @@ function vsHTML(s) {
 function render() {
   const s = G.s; if (!s) return;
   if (s.p) s.p = s.p.map(n => typeof n === "string" ? n.replace(/^[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\s]+/u, "") || n : n);
-  const modeLabel = s.daily ? "Daily #" + s.daily.n : s.rally ? "Rally" : { link: "1v1", bot: "Practice", local: "Pass & play", live: "Party " + (G.live ? G.live.code : "") }[G.mode];
+  const modeLabel = s.daily ? "Daily #" + s.daily.n : s.rally ? "Rally" : { link: "1v1", bot: "vs Bots", local: "Pass & play", live: "Party " + (G.live ? G.live.code : "") }[G.mode];
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.85">${botAvatar("rally", 26)} Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
@@ -1750,7 +1802,7 @@ async function takeParkedOpen() {
     openTarget(j.hash || ""); return true;
   } catch (e) { return false; }
 }
-function refreshHome() { if (!DB) return; renderMyGames(); refreshDailyCard(); refreshLinksCard(); loadMe(); if (typeof loadRanks === "function") loadRanks(); }
+function refreshHome() { if (!DB) return; renderMyGames(); refreshDailyCard(); refreshLinksCard(); refreshCxCard(); loadMe(); if (typeof loadRanks === "function") loadRanks(); }
 async function refreshLinkGame() {
   const s = G.s; if (!s || !s.gid || G.mode !== "link") return;
   try {
@@ -2082,6 +2134,146 @@ function refreshLinksCard() {
 }
 $("linksCard").onclick = openLinks;
 
+/* ---------------- Connect: endless Links. Pick a level, link two actors through movies. No rating, no leaderboard. */
+let LKF = null;
+function lkFame() {   // the same fame score the Daily Links uses (leading roles in hits)
+  if (LKF) return LKF;
+  const W = [1, 0.75, 0.55], fame = new Float64Array(DB.nA), hits = new Uint16Array(DB.nA);
+  for (let m = 0; m < DB.nM; m++) { const v = DB.mVotes[m]; if (v < 25000) continue; const c = DB.castOf(m); for (let k = 0; k < Math.min(3, c.length); k++) { fame[c[k]] += Math.pow(v, 0.85) * W[k]; if (v >= 100000) hits[c[k]]++; } }
+  const byFame = minHits => { const idx = []; for (let a = 0; a < DB.nA; a++) if (hits[a] >= minHits) idx.push(a); return idx.sort((x, y) => fame[y] - fame[x]); };
+  return (LKF = { h4: byFame(4), h2: byFame(2) });
+}
+const CX_LEVELS = {
+  easy: { name: "Easy", pips: 1, blurb: "Household names, linked through big movies.", pool: () => lkFame().h4.slice(0, 150), targets: [2], minV: 60000 },
+  medium: { name: "Medium", pips: 2, blurb: "Familiar faces and longer chains.", pool: () => lkFame().h4.slice(0, 450), targets: [3, 3, 2], minV: 60000 },
+  hard: { name: "Hard", pips: 3, blurb: "Deeper benches. You\'ll need to know your character actors.", pool: () => lkFame().h2.slice(0, 1100), targets: [3, 4, 3], minV: 30000 },
+};
+// A pair from a seed, so a game in progress comes back the same after you leave.
+function cxPuzzle(level, seed) {
+  const L = CX_LEVELS[level], rnd = lkRng(seed), pool = L.pool();
+  const want = L.targets[Math.floor(rnd() * L.targets.length)];
+  for (const target of [want, ...L.targets.filter(t => t !== want), 2]) for (let t = 0; t < 12; t++) {
+    const a = pool[Math.floor(rnd() * pool.length)], R = lkBfs(a, target, L.minV), F = lkBfs(a, Math.max(1, target - 2));
+    const cand = pool.filter(x => x !== a && R.dist[x] === target && F.dist[x] < 0);
+    if (!cand.length) continue;
+    const b = cand[Math.floor(rnd() * cand.length)];
+    const sol = []; for (let x = b; x !== a; x = R.pa[x]) sol.unshift(["m", R.pm[x]], ["a", x]); sol.unshift(["a", a]);
+    const toB = lkBfs(b, 9);
+    return { level, seed, a, b, par: target, sol, toB, best: toB.dist[a] };
+  }
+  return null;
+}
+let CX = null;   // { P, st }
+window.__cxRoute = () => CX && CX.P.sol.map(it => it[0] === "a" ? DB.aName[it[1]] : DB.mTitle[it[1]]);   // for tests
+const cxStats = () => store.get("cxStats", { easy: { won: 0, sharp: 0 }, medium: { won: 0, sharp: 0 }, hard: { won: 0, sharp: 0 } });
+function cxNew(level) {
+  const P = cxPuzzle(level, (Math.random() * 2 ** 31) | 0); if (!P) return toast("Couldn't find a pair. Try again.");
+  CX = { P, st: { level, seed: P.seed, path: [["a", P.a]], moves: 0, miss: 0, done: false, shown: false } };
+  store.set("cxLevel", level); cxSave(); cxRender(); if (!matchMedia("(pointer:coarse)").matches) $("cxq").focus();
+}
+function cxSave() { store.set("cxCur", CX ? CX.st : null); }
+function openConnect() {
+  if (!DB) return; show("connect"); scrollTo(0, 0);
+  const st = store.get("cxCur", null);
+  if (st && !st.done) { const P = cxPuzzle(st.level, st.seed); if (P) { CX = { P, st }; return cxRender(); } }
+  CX = null; cxRender();
+}
+const cxCur = () => CX.st.path[CX.st.path.length - 1];
+function cxTogo(it) { const d = CX.P.toB.dist; if (it[0] === "a") return d[it[1]]; let b = 99; for (const a of DB.castOf(it[1])) if (d[a] >= 0 && d[a] < b) b = d[a]; return b; }
+function cxRender() {
+  const wrap = $("cxWrap");
+  if (!CX) {   // level picker
+    const S = cxStats();
+    $("cxTtl").innerHTML = "Connect"; $("cxLevelBtn").style.visibility = "hidden"; $("cxDock").classList.add("hidden");
+    wrap.innerHTML = `<h2 class="cx-h">Pick a level</h2><p class="cx-p">You get two actors who were never in a movie together. Link them through movies and co-stars in as few moves as you can.</p>
+      <div class="cx-levels">${Object.entries(CX_LEVELS).map(([k, L]) => `<button class="cx-lv" data-lv="${k}"><span class="pips">${[1, 2, 3].map(i => `<i class="${i <= L.pips ? "on" : ""}"></i>`).join("")}</span><span><b>${L.name}</b><small>${L.blurb}</small>${S[k].won ? `<em>${S[k].won} solved · ${S[k].sharp} in the fewest movies</em>` : ""}</span></button>`).join("")}</div>
+      <p class="fine" style="margin-top:14px">Connect doesn't touch your rating. That's only for head-to-head games.</p>`;
+    return;
+  }
+  const P = CX.P, st = CX.st, cur = cxCur(), need = cur[0] === "a" ? "m" : "a", L = CX_LEVELS[P.level];
+  $("cxTtl").innerHTML = `Connect<small>${L.name}</small>`; $("cxLevelBtn").style.visibility = "";
+  const end = (a, role, goal) => `<div class="cx-end${goal ? " goal" + (st.done && !st.shown ? " hit" : "") : ""}"><span data-zoom="${a}" data-role="${role}">${monoHTML(a)}</span><span><small>${role}</small><b data-zoom="${a}" data-role="${role}">${esc(DB.aName[a])}</b></span></div>`;
+  const steps = st.path.slice(1).filter(it => !(st.done && it[0] === "a" && it[1] === P.b));
+  const nodes = steps.map((it, k) => { const i = k + 1, last = i === st.path.length - 1 && !st.done;
+    return it[0] === "m" ? `<div class="cx-node m${last ? " cur" : ""}"><span>${esc(DB.mTitle[it[1]])}${DB.mYear[it[1]] ? " (" + DB.mYear[it[1]] + ")" : ""}</span></div>`
+      : `<div class="cx-node${last ? " cur" : ""}">${monoHTML(it[1])}<button data-back="${i}">${esc(DB.aName[it[1]])}</button></div>`; }).join("");
+  const tg = cxTogo(cur);
+  const togo = st.done ? "" : cur[0] === "m" ? `<span class="cx-togo">Now pick a co-star</span>` : `<span class="cx-togo">${tg >= 0 && tg < 99 ? tg + " movie" + (tg === 1 ? "" : "s") + " away at best" : "Far away"}</span>`;
+  wrap.innerHTML = `<div class="cx-board">${end(P.a, "Start", false)}
+    <div class="cx-line${st.path.length < 2 ? " gap" : ""}">${nodes || (st.done ? "" : '<div class="fine" style="margin:4px 0">Name a movie with ' + esc(DB.aName[P.a]) + ' to start the chain.</div>')}</div>
+    ${st.done ? "" : `<div class="cx-line gap">${togo}</div>`}
+    ${end(P.b, "Connect to", true)}</div>
+    <div class="cx-stats"><div><b>${st.moves}</b><span>Movies</span></div><div><b>${st.miss}</b><span>Misses</span></div><div><b>${P.best >= 0 ? P.best : "?"}</b><span>Fewest possible</span></div></div>
+    ${st.done ? cxWonHTML() : st.path.length > 2 ? '<p class="fine" style="margin-top:8px">Tap an actor in your chain to go back and branch from them.</p>' : ""}`;
+  hydratePics(wrap);
+  $("cxDock").classList.toggle("hidden", st.done);
+  $("cxPrompt").innerHTML = st.done ? "" : need === "m" ? `Name a movie with <b>${esc(DB.aName[cur[1]])}</b>` : `Name someone else in <b>${esc(DB.mTitle[cur[1]])}</b>`;
+  $("cxq").placeholder = need === "m" ? "Type a movie title" : "Type an actor's name";
+}
+function cxWonHTML() {
+  const P = CX.P, st = CX.st, route = P.sol.map(it => esc(it[0] === "a" ? DB.aName[it[1]] : DB.mTitle[it[1]])).join(" › ");
+  const head = st.shown ? "Here's one way" : st.moves <= P.best ? "Perfect link" : st.moves === P.best + 1 ? "Connected" : "Got there";
+  const line = st.shown ? `The fewest it can be done in is ${P.best} movie${P.best === 1 ? "" : "s"}.` : `${st.moves} movie${st.moves === 1 ? "" : "s"}${st.miss ? `, ${st.miss} miss${st.miss === 1 ? "" : "es"}` : ""}. The fewest possible is ${P.best}.`;
+  return `<div class="cx-won"><h3>${head}</h3><p>${line}</p><div class="route"><b>A route through big movies:</b><br>${route}</div>
+    <div class="row"><button class="btn primary" id="cxNext">Next pair</button><button class="btn" id="cxPick">Change level</button></div></div>`;
+}
+function cxFinish(shown) {
+  const st = CX.st; st.done = true; st.shown = !!shown; cxSave();
+  if (!shown) { const S = cxStats(); S[st.level].won++; if (st.moves <= CX.P.best) S[st.level].sharp++; store.set("cxStats", S); }
+  cxRender(); $("cxWrap").querySelector(".cx-won").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function cxPlay(idx) {
+  const st = CX.st; if (st.done) return;
+  const cur = cxCur(), need = cur[0] === "a" ? "m" : "a";
+  if (st.path.some(it => it[0] === need && it[1] === idx)) return toast("Already in your chain.");
+  const ok = need === "m" ? DB.inMovie(cur[1], idx) >= 0 : DB.inMovie(idx, cur[1]) >= 0;
+  if (!ok) {
+    st.miss++; cxSave(); cxRender(); const q = $("cxq"); q.classList.remove("shake"); void q.offsetWidth; q.classList.add("shake");
+    return toast(need === "m" ? `${DB.aName[cur[1]]} isn't in ${DB.mTitle[idx]}.` : `${DB.aName[idx]} isn't in ${DB.mTitle[cur[1]]}.`);
+  }
+  st.path.push([need, idx]);
+  if (need === "m") { st.moves++; if (DB.inMovie(CX.P.b, idx) >= 0) { st.path.push(["a", CX.P.b]); return cxFinish(false); } }
+  else if (idx === CX.P.b) return cxFinish(false);
+  cxSave(); cxRender();
+}
+// the answer box (same tap-to-pick behaviour as the other games)
+const cxq = $("cxq"); let CXH = [], CXS = 0, cxTap = null;
+const cxKind = () => cxCur()[0] === "a" ? "m" : "a";
+function cxSuggest() { const v = cxq.value; if (v.trim().length < 3) { $("cxSugg").classList.add("hidden"); CXH = []; return; } CXH = dedupeHits(cxKind(), DB.search(cxKind(), v, 20)).slice(0, 8); CXS = 0; cxPaint(); }
+function cxPaint() {
+  const box = $("cxSugg"), kind = cxKind();
+  if (!CXH.length) { box.innerHTML = `<div class="fine" style="padding:12px">No ${kind === "m" ? "movie" : "actor"} by that name in the game's IMDb list.</div>`; box.classList.remove("hidden"); return; }
+  box.innerHTML = CXH.map((i, n) => [i, n]).reverse().map(([i, n]) => `<button role="option" aria-selected="${n === CXS}" data-i="${i}">${kind === "m" ? posterHTML(i) : monoHTML(i)}<span>${esc(kind === "m" ? DB.mTitle[i] : DB.aName[i])}<small>${kind === "m" ? DB.mYear[i] || "" : esc(DB.dupTag(i))}</small></span></button>`).join("");
+  box.classList.remove("hidden"); box.scrollTop = box.scrollHeight;
+}
+function cxChoose(i) { $("cxSugg").classList.add("hidden"); cxq.value = ""; CXH = []; cxPlay(i); }
+cxq.addEventListener("input", cxSuggest);
+cxq.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); if (!CXH.length) return; CXS = (CXS + (e.key === "ArrowUp" ? 1 : CXH.length - 1)) % CXH.length; cxPaint(); }
+  else if (e.key === "Enter") { e.preventDefault(); if (CXH.length) cxChoose(CXH[CXS]); }
+});
+cxq.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== cxq) $("cxSugg").classList.add("hidden"); }, 150));
+$("cxSugg").addEventListener("pointerdown", e => { const b = e.target.closest("button[data-i]"); if (!b) return; e.preventDefault(); cxTap = { i: +b.dataset.i, x: e.clientX, y: e.clientY, top: $("cxSugg").scrollTop }; });
+$("cxSugg").addEventListener("pointermove", e => { if (cxTap && Math.hypot(e.clientX - cxTap.x, e.clientY - cxTap.y) > 8) cxTap = null; });
+$("cxSugg").addEventListener("pointercancel", () => { cxTap = null; });
+$("cxSugg").addEventListener("pointerup", e => { const t = cxTap; cxTap = null; const b = e.target.closest("button[data-i]"); if (t && b && +b.dataset.i === t.i && Math.abs($("cxSugg").scrollTop - t.top) < 3) cxChoose(t.i); });
+$("cxWrap").addEventListener("click", e => {
+  const lv = e.target.closest("[data-lv]"); if (lv) return cxNew(lv.dataset.lv);
+  const z = e.target.closest("[data-zoom]"); if (z) return lkZoom(+z.dataset.zoom, z.dataset.role);
+  const bk = e.target.closest("[data-back]"); if (bk && CX && !CX.st.done) { CX.st.path = CX.st.path.slice(0, +bk.dataset.back + 1); cxSave(); cxRender(); return; }
+  if (e.target.id === "cxNext") return cxNew(CX.P.level);
+  if (e.target.id === "cxPick") { CX = null; cxSave(); return cxRender(); }
+});
+$("cxReveal").onclick = () => { if (!CX || CX.st.done) return; const b = $("cxReveal"); if (b.dataset.armed) { delete b.dataset.armed; b.textContent = "Show me"; return cxFinish(true); } b.dataset.armed = "1"; b.textContent = "Tap again to see a route"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Show me"; }, 3000); };
+$("cxSkip").onclick = () => { if (CX) cxNew(CX.P.level); };
+$("cxLevelBtn").onclick = () => { CX = null; cxSave(); cxRender(); };
+$("cxBack").onclick = () => { $("lkPic").classList.add("hidden"); show("home"); refreshCxCard(); };
+$("cxCard").onclick = openConnect;
+function refreshCxCard() {
+  const st = store.get("cxCur", null), S = store.get("cxStats", null);
+  const won = S ? S.easy.won + S.medium.won + S.hard.won : 0;
+  $("cxSub").textContent = st && !st.done && DB ? `Game in progress (${CX_LEVELS[st.level].name}). Tap to keep going.` : won ? `${won} solved so far. Easy, medium or hard. Just for fun, no rating.` : "Pick easy, medium or hard, then link two actors through their movies. Just for fun, no rating.";
+}
 /* ---- the pixel golf hole: tee on the left, pin on the right; the ball moves as you get closer */
 const LKP = 3, LKH_ = 64;
 const lkScene = {
