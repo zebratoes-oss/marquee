@@ -1,6 +1,6 @@
 {
   // Marquee: the movie chain game. Deploy with `npx wrangler deploy` (Cloudflare's GitHub integration runs this for you).
-  "name": "marquee",
+  "name": "marquee2",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "assets": {
