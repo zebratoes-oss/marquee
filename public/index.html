@@ -269,6 +269,14 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:99px;background:var(--crimson);color:#fff;font:800 11px/18px Inter,sans-serif;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #0006}
 .acct{overflow:visible}#acctAv{position:relative;display:inline-block}
 .addfriend{margin-top:10px}
+.bav{display:inline-block;flex:none;vertical-align:middle;line-height:0}.bav svg{width:100%;height:100%;display:block}
+.pgrid .pe{line-height:0}.pgrid .pe .bav{width:44px!important;height:44px!important}
+.pgrid button{grid-template-columns:44px minmax(0,1fr)!important}
+#lbTabs .bav{margin:-4px 4px -4px -4px}
+.quip{grid-template-columns:44px minmax(0,1fr)!important}.quip .bav{width:44px!important;height:44px!important}
+.prow .nm .bav{width:28px;height:28px}
+.sqt{display:inline-block;width:22px;height:22px;border-radius:5px;margin:0 3px 3px 0;border:2px solid #1d1113;box-shadow:0 2px 0 #1d111340;vertical-align:middle}
+.sqt.empty{background:#2a2224;border-color:#2a2224;opacity:.25}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -535,12 +543,15 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 <div class="sheet hidden" id="authSheet"><div><div class="wrap">
   <h2 style="font-size:36px" id="authTitle">Make an account</h2>
   <p class="fine" id="authNote">Keeps your name and 1v1 games on every device, and tracks your record against each friend. No email or phone needed.</p>
+  <form id="authForm" autocomplete="on" novalidate>
   <label class="fine" for="authUser" style="display:block;margin-top:10px">Username</label>
-  <input class="inp" id="authUser" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="letters, numbers or _">
+  <input class="inp" id="authUser" name="username" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="letters, numbers or _">
+  <p class="fine" id="authUserHint" style="margin:4px 0 0">3 to 16 letters, numbers or underscores. Not case-sensitive when you log in.</p>
   <label class="fine" for="authPw" style="display:block;margin-top:10px">Password</label>
-  <input class="inp" id="authPw" type="password" maxlength="128" autocomplete="new-password" placeholder="at least 6 characters">
+  <input class="inp" id="authPw" name="password" type="password" maxlength="128" autocomplete="new-password" enterkeyhint="go" placeholder="at least 6 characters">
   <p class="fine" id="authErr" style="color:var(--warn);min-height:1.2em;margin:8px 0 0"></p>
-  <div class="row" style="margin-top:8px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="authGo">Create account</button></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary" id="authGo">Create account</button></div>
+  </form>
   <p class="fine" style="text-align:center;margin-top:12px"><button class="link" id="authSwap">Already have an account? Log in</button></p>
 </div></div></div>
 
@@ -589,7 +600,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div id="hoDone" class="hidden" style="text-align:center">
     <h2 style="font-size:34px">Now open Marquee</h2>
     <p class="fine" style="font-size:15px">Swipe home and tap the <b>Marquee</b> icon. This game will open by itself (for the next 10 minutes).</p>
-    <div style="font-size:54px;margin:8px 0">🎬</div>
+    <div style="margin:10px auto;width:64px;height:64px;color:var(--ink)"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10 4.5 5.5 20 3l1 3.5-18 3.5z"/><path d="m8 4.8 2 4M13.5 4 15.5 8"/></svg></div>
     <button class="btn" data-close style="width:100%">Close</button>
   </div>
 </div></div></div>
@@ -726,7 +737,7 @@ async function boot() {
   } catch (e) { $("lmsg").textContent = "Couldn't load the cast list. Reload to try again."; return; }
   $("loading").classList.add("hidden");
   renderHome(); renderMyGames(); paintAlerts(); loadMe(); takeHandoff();
-  if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 900); }
+  if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { if (acct()) return; toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 1500); }
   refreshDailyCard();
   route();
   initLive();
@@ -770,6 +781,105 @@ function stubHTML(item, by) {
   return `<div class="stub a"><a class="pic" data-a="${idx}" href="${photoUrl(idx)}" target="_blank" rel="noopener" aria-label="See photos of ${esc(DB.aName[idx])}">${monoHTML(idx)}</a><div><div class="t"><a class="pic" data-a="${idx}" href="${photoUrl(idx)}" target="_blank" rel="noopener" title="See photos">${esc(DB.aName[idx])}${CAM}</a>${tag ? " " + esc(tag) : ""}${badge}</div><div class="s">${played}</div></div><a href="${DB.imdbUrl("a", idx)}" target="_blank" rel="noopener">IMDb</a></div>`;
 }
 
+/* ---------------- illustrated bot avatars */
+// Illustrated bot avatars: chunky flat characters with thick outlines (no emoji).
+const AV_O = "#1d1113";
+const AV_SK = { a: "#ffd9b8", b: "#f1b98c", c: "#c98a5a", d: "#8d5a3b", e: "#5e3a26" };
+const BOT_LOOKS = {
+  tilly:  { bg: "#ff8fc0", skin: "a", hair: ["pigtails", "#f2c14e"], shirt: "#ffffff", eyes: "happy", mouth: "grin", extra: ["blush"], acc: ["bow:#ff3d7f"] },
+  pete:   { bg: "#e8423b", skin: "b", hair: ["short", "#7a4a26"], shirt: "#ffffff", eyes: "dots", mouth: "grin", extra: ["freckles"], acc: ["paperhat"] },
+  gus:    { bg: "#d9a066", skin: "a", hair: ["bald", "#e8e2d8"], shirt: "#5b7fb5", eyes: "sleepy", mouth: "flat", extra: ["mustache:#ece6dc"], acc: ["cowboy:#8a5a2b"] },
+  diane:  { bg: "#c9a7ff", skin: "b", hair: ["curly", "#8a4b2a"], shirt: "#ff7aa8", eyes: "happy", mouth: "smile", extra: ["blush"], acc: ["glasses:#ff3d7f", "earrings"] },
+  blaze:  { bg: "#5fc46b", skin: "c", hair: ["short", "#3a2a1c"], shirt: "#ffcf3f", eyes: "sleepy", mouth: "smirk", extra: ["stubble"], acc: ["beanie:#e8423b"] },
+  greg:   { bg: "#5b5cf0", skin: "a", hair: ["spiky", "#2b2b3a"], shirt: "#1d1d2b", eyes: "dots", mouth: "grin", extra: [], acc: ["headphones:#ff4fa0"] },
+  tyler:  { bg: "#2f7bff", skin: "b", hair: ["spiky", "#7a4a26"], shirt: "#e8423b", eyes: "dots", mouth: "smile", extra: [], acc: ["domino:#e8423b"] },
+  coach:  { bg: "#ff8a2a", skin: "c", hair: ["short", "#2b1d14"], shirt: "#1f4fb8", eyes: "dots", mouth: "flat", extra: ["mustache:#2b1d14"], acc: ["cap:#1f4fb8", "whistle"] },
+  sam:    { bg: "#7a1022", skin: "a", hair: ["long", "#16090b"], shirt: "#16090b", eyes: "wide", mouth: "o", extra: [], acc: ["choker"] },
+  kenji:  { bg: "#ffcf3f", skin: "b", hair: ["short", "#16090b"], shirt: "#ffffff", eyes: "fierce", mouth: "flat", extra: [], acc: ["headband:#e8423b"] },
+  harold: { bg: "#e0b13a", skin: "a", hair: ["slick", "#d8d2c8"], shirt: "#1d1d2b", eyes: "dots", mouth: "smile", extra: ["mustache:#d8d2c8"], acc: ["tophat", "monocle", "bowtie:#e8423b"] },
+  nora:   { bg: "#4b5a73", skin: "a", hair: ["bob", "#16090b"], shirt: "#c9a46b", eyes: "side", mouth: "lips", extra: [], acc: ["fedora:#2a2a33"] },
+  brad:   { bg: "#18a39b", skin: "b", hair: ["short", "#5a3a1c"], shirt: "#2a2a33", eyes: "dots", mouth: "smirk", extra: ["beard:#5a3a1c"], acc: ["glasses:#16090b", "beanie:#2a2a33"] },
+  gary:   { bg: "#8a3ff0", skin: "c", hair: ["slick", "#16090b"], shirt: "#ff4fa0", eyes: "dots", mouth: "grin", extra: ["stubble"], acc: ["shades"] },
+  claire: { bg: "#f6e7c8", skin: "a", hair: ["bob", "#a8442a"], shirt: "#16090b", eyes: "dots", mouth: "smile", extra: [], acc: ["beret:#16090b", "roundglasses:#16090b"] },
+  fiona:  { bg: "#14a35f", skin: "d", hair: ["bun", "#16090b"], shirt: "#ffcf3f", eyes: "happy", mouth: "smile", extra: [], acc: ["sunsup", "earrings"] },
+  proj:   { bg: "#1f2a55", skin: "a", hair: ["short", "#9aa0aa"], shirt: "#6b4a2b", eyes: "dots", mouth: "flat", extra: ["beard:#9aa0aa"], acc: ["flatcap:#6b4a2b", "roundglasses:#e0b13a"] },
+  critic: { bg: "#8a1c2b", skin: "b", hair: ["slick", "#b9b3aa"], shirt: "#2a2a33", eyes: "brow", mouth: "flat", extra: [], acc: ["bowtie:#ffcf3f", "glasses:#16090b"] },
+  oracle: { bg: "#3a1670", skin: "e", hair: ["bald", "#000"], shirt: "#6a2bd8", eyes: "glow", mouth: "smirk", extra: [], acc: ["hood:#6a2bd8"] },
+  rally:  { bg: "#c4162f", skin: "b", hair: ["short", "#2b1d14"], shirt: "#c4162f", eyes: "happy", mouth: "smile", extra: [], acc: ["pillbox", "uniform"] },
+};
+let BOTSVG_N = 0;
+function botSVG(id) {
+  const cid = "bc" + (++BOTSVG_N);
+  const c = BOT_LOOKS[id] || BOT_LOOKS.rally, skin = AV_SK[c.skin] || AV_SK.b, [hs, hc] = c.hair, A = n => c.acc.find(x => x.split(":")[0] === n), col = (n, d) => { const x = A(n); return x && x.includes(":") ? x.split(":")[1] : d; };
+  const E = c.extra, ex = n => E.find(x => x.split(":")[0] === n), exc = (n, d) => { const x = ex(n); return x && x.includes(":") ? x.split(":")[1] : d; };
+  const st = `stroke="${AV_O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  let back = "", hair = "", face = "", top = "", body = "";
+  // back layers
+  if (A("hood")) back += `<path d="M18 100 C16 60 22 22 50 18 C78 22 84 60 82 100 Z" fill="${col("hood")}" ${st}/>`;
+  if (hs === "long") back += `<path d="M26 44 C24 30 34 22 50 22 C66 22 76 30 74 44 L78 82 L22 82 Z" fill="${hc}" ${st}/>`;
+  if (hs === "bob") back += `<path d="M25 46 C24 30 34 22 50 22 C66 22 76 30 75 46 L76 64 C70 68 30 68 24 64 Z" fill="${hc}" ${st}/>`;
+  if (hs === "pigtails") back += `<circle cx="24" cy="48" r="9" fill="${hc}" ${st}/><circle cx="76" cy="48" r="9" fill="${hc}" ${st}/>`;
+  if (hs === "bun") back += `<circle cx="50" cy="19" r="9" fill="${hc}" ${st}/>`;
+  // body
+  body += `<path d="M14 101 C17 80 31 72 50 72 C69 72 83 80 86 101 Z" fill="${c.shirt}" ${st}/>`;
+  if (A("uniform")) body += `<path d="M50 74 L50 100" ${st} fill="none"/><circle cx="44" cy="84" r="2" fill="#ffcf3f"/><circle cx="44" cy="93" r="2" fill="#ffcf3f"/><circle cx="56" cy="84" r="2" fill="#ffcf3f"/><circle cx="56" cy="93" r="2" fill="#ffcf3f"/>`;
+  body += `<path d="M43 66 L43 75 C46 78 54 78 57 75 L57 66" fill="${skin}" ${st}/>`;
+  if (A("choker")) body += `<path d="M43 70 C46 72 54 72 57 70" stroke="#16090b" stroke-width="4" fill="none"/>`;
+  if (A("bowtie")) body += `<path d="M42 76 L50 80 L42 84 Z M58 76 L50 80 L58 84 Z" fill="${col("bowtie")}" ${st}/>`;
+  if (A("whistle")) body += `<path d="M47 75 L45 88" stroke="#ff8a2a" stroke-width="2" fill="none"/><rect x="40" y="86" width="9" height="6" rx="2" fill="#c8ccd2" ${st}/>`;
+  // head
+  face += `<circle cx="28" cy="48" r="5" fill="${skin}" ${st}/><circle cx="72" cy="48" r="5" fill="${skin}" ${st}/>`;
+  face += `<circle cx="50" cy="46" r="22" fill="${skin}" ${st}/>`;
+  if (A("earrings")) face += `<circle cx="28" cy="56" r="2.5" fill="#ffcf3f" stroke="${AV_O}" stroke-width="1.5"/><circle cx="72" cy="56" r="2.5" fill="#ffcf3f" stroke="${AV_O}" stroke-width="1.5"/>`;
+  // hair on top of head
+  const cap = `M28 44 C27 27 37 22 50 22 C63 22 73 27 72 44 C66 35 56 32 50 32 C44 32 34 35 28 44 Z`;
+  if (["short", "long", "bob", "pigtails", "bun"].includes(hs)) hair += `<path d="${cap}" fill="${hc}" ${st}/>`;
+  if (hs === "spiky") hair += `<path d="M27 44 L28 30 L34 33 L36 22 L43 29 L50 18 L57 29 L64 22 L66 33 L72 30 L73 44 C66 36 34 36 27 44 Z" fill="${hc}" ${st}/>`;
+  if (hs === "curly") hair += `<g fill="${hc}" ${st}><circle cx="30" cy="40" r="7"/><circle cx="36" cy="30" r="8"/><circle cx="48" cy="25" r="8"/><circle cx="60" cy="28" r="8"/><circle cx="69" cy="38" r="7"/><circle cx="27" cy="54" r="6"/><circle cx="73" cy="54" r="6"/></g>`;
+  if (hs === "slick") hair += `<path d="M28 44 C27 26 38 21 52 22 C64 23 73 29 72 44 C68 34 60 30 46 31 C38 32 31 36 28 44 Z" fill="${hc}" ${st}/><path d="M44 24 C42 28 41 30 40 32" stroke="${AV_O}" stroke-width="2" fill="none"/>`;
+  if (hs === "bald" && !A("hood") && !A("cowboy")) hair += `<path d="M28 46 C28 40 30 38 31 37" stroke="${hc}" stroke-width="5" fill="none"/><path d="M72 46 C72 40 70 38 69 37" stroke="${hc}" stroke-width="5" fill="none"/>`;
+  // eyes
+  const eye = { dots: `<circle cx="42" cy="46" r="2.8" fill="${AV_O}"/><circle cx="58" cy="46" r="2.8" fill="${AV_O}"/>`,
+    happy: `<path d="M38 47 Q42 42 46 47 M54 47 Q58 42 62 47" ${st} fill="none"/>`,
+    sleepy: `<path d="M38 47 L46 47 M54 47 L62 47" ${st} fill="none"/><path d="M38 45 Q42 43 46 45 M54 45 Q58 43 62 45" stroke="${AV_O}" stroke-width="2" fill="none" opacity=".5"/>`,
+    wide: `<circle cx="42" cy="46" r="5" fill="#fff" stroke="${AV_O}" stroke-width="2.5"/><circle cx="58" cy="46" r="5" fill="#fff" stroke="${AV_O}" stroke-width="2.5"/><circle cx="42" cy="46" r="2" fill="${AV_O}"/><circle cx="58" cy="46" r="2" fill="${AV_O}"/>`,
+    fierce: `<path d="M37 41 L46 44 M63 41 L54 44" ${st} fill="none"/><circle cx="42" cy="48" r="2.6" fill="${AV_O}"/><circle cx="58" cy="48" r="2.6" fill="${AV_O}"/>`,
+    side: `<circle cx="44" cy="46" r="2.8" fill="${AV_O}"/><circle cx="60" cy="46" r="2.8" fill="${AV_O}"/><path d="M38 42 L46 42 M54 42 L62 41" stroke="${AV_O}" stroke-width="2.4" fill="none"/>`,
+    brow: `<circle cx="42" cy="47" r="2.8" fill="${AV_O}"/><circle cx="58" cy="47" r="2.8" fill="${AV_O}"/><path d="M37 42 L46 42 M54 39 L62 41" ${st} fill="none"/>`,
+    glow: `<ellipse cx="42" cy="46" rx="4" ry="3" fill="#7ff7ff"/><ellipse cx="58" cy="46" rx="4" ry="3" fill="#7ff7ff"/><ellipse cx="42" cy="46" rx="7" ry="5" fill="#7ff7ff" opacity=".3"/><ellipse cx="58" cy="46" rx="7" ry="5" fill="#7ff7ff" opacity=".3"/>` }[c.eyes];
+  const mouth = { smile: `<path d="M43 55 Q50 61 57 55" ${st} fill="none"/>`, grin: `<path d="M41 54 Q50 64 59 54 Z" fill="#fff" ${st}/>`, flat: `<path d="M44 57 L56 57" ${st} fill="none"/>`,
+    o: `<ellipse cx="50" cy="58" rx="4" ry="5" fill="#3a0a10" ${st}/>`, smirk: `<path d="M44 57 Q52 59 57 54" ${st} fill="none"/>`, lips: `<path d="M44 56 Q50 53 56 56 Q50 61 44 56 Z" fill="#d81e3a" stroke="${AV_O}" stroke-width="2"/>` }[c.mouth];
+  face += eye + mouth;
+  if (ex("blush")) face += `<ellipse cx="36" cy="54" rx="4" ry="2.5" fill="#ff7aa8" opacity=".7"/><ellipse cx="64" cy="54" rx="4" ry="2.5" fill="#ff7aa8" opacity=".7"/>`;
+  if (ex("freckles")) face += `<g fill="#b5653a"><circle cx="36" cy="52" r="1.2"/><circle cx="39" cy="54" r="1.2"/><circle cx="61" cy="54" r="1.2"/><circle cx="64" cy="52" r="1.2"/></g>`;
+  if (ex("stubble")) face += `<path d="M34 56 C38 66 62 66 66 56 C62 62 38 62 34 56 Z" fill="${AV_O}" opacity=".18"/>`;
+  if (ex("beard")) face += `<path d="M30 50 C31 66 40 72 50 72 C60 72 69 66 70 50 C66 58 60 60 56 60 L44 60 C40 60 34 58 30 50 Z" fill="${exc("beard")}" ${st}/>` + mouth;
+  if (ex("mustache")) face += `<path d="M40 54 C44 50 48 52 50 54 C52 52 56 50 60 54 C56 57 52 56 50 55 C48 56 44 57 40 54 Z" fill="${exc("mustache")}" stroke="${AV_O}" stroke-width="2"/>`;
+  // eyewear
+  if (A("glasses")) face += `<g fill="#ffffff40" stroke="${col("glasses")}" stroke-width="3"><rect x="34" y="40" width="13" height="11" rx="3"/><rect x="53" y="40" width="13" height="11" rx="3"/></g><path d="M47 45 L53 45" stroke="${col("glasses")}" stroke-width="3"/>`;
+  if (A("roundglasses")) face += `<g fill="#ffffff40" stroke="${col("roundglasses")}" stroke-width="3"><circle cx="41" cy="46" r="7"/><circle cx="59" cy="46" r="7"/></g><path d="M48 46 L52 46" stroke="${col("roundglasses")}" stroke-width="3"/>`;
+  if (A("shades")) face += `<path d="M33 41 L67 41 L65 50 C62 54 55 53 53 48 L47 48 C45 53 38 54 35 50 Z" fill="#16090b" ${st}/><path d="M37 44 L42 44" stroke="#fff" stroke-width="2" opacity=".6"/>`;
+  if (A("monocle")) face += `<circle cx="58" cy="46" r="7" fill="#ffffff40" stroke="#e0b13a" stroke-width="3"/><path d="M64 50 C68 58 66 64 66 70" stroke="#e0b13a" stroke-width="1.5" fill="none"/>`;
+  if (A("domino")) face += `<path d="M32 42 C40 37 46 40 50 43 C54 40 60 37 68 42 C68 50 62 52 57 50 L50 48 L43 50 C38 52 32 50 32 42 Z" fill="${col("domino")}" ${st}/><circle cx="42" cy="45" r="2.4" fill="#fff"/><circle cx="58" cy="45" r="2.4" fill="#fff"/>`;
+  // headwear
+  if (A("bow")) top += `<path d="M58 22 L70 15 L70 31 Z M58 22 L46 15 L46 31 Z" fill="${col("bow")}" ${st} transform="translate(8 2)"/><circle cx="66" cy="25" r="3.5" fill="${col("bow")}" ${st}/>`;
+  if (A("paperhat")) top += `<path d="M27 34 L32 18 L68 18 L73 34 Z" fill="#fff" ${st}/><path d="M38 18 L36 34 M50 18 L50 34 M62 18 L64 34" stroke="#e8423b" stroke-width="5"/><path d="M27 34 L32 18 L68 18 L73 34 Z" fill="none" ${st}/>`;
+  if (A("cowboy")) top += `<path d="M14 34 C24 40 76 40 86 34 C80 30 72 31 68 31 L66 14 C60 10 54 15 50 13 C46 15 40 10 34 14 L32 31 C28 31 20 30 14 34 Z" fill="${col("cowboy")}" ${st}/><path d="M33 27 C44 29 56 29 67 27" stroke="#3a2210" stroke-width="3" fill="none"/>`;
+  if (A("tophat")) top += `<rect x="34" y="6" width="32" height="24" rx="2" fill="#16090b" ${st}/><path d="M24 31 L76 31" ${st}/><rect x="34" y="22" width="32" height="5" fill="#e8423b"/>`;
+  if (A("beanie")) top += `<path d="M27 38 C26 18 74 18 73 38 Z" fill="${col("beanie")}" ${st}/><rect x="25" y="33" width="50" height="9" rx="4" fill="${col("beanie")}" ${st}/><circle cx="50" cy="14" r="5" fill="${col("beanie")}" ${st}/>`;
+  if (A("cap")) top += `<path d="M28 38 C27 20 73 20 72 38 Z" fill="${col("cap")}" ${st}/><path d="M60 36 C70 34 82 36 86 40 C78 42 66 41 58 40 Z" fill="${col("cap")}" ${st}/><circle cx="50" cy="21" r="2.5" fill="${AV_O}"/>`;
+  if (A("headband")) top += `<path d="M28 38 C40 33 60 33 72 38 L72 44 C60 39 40 39 28 44 Z" fill="${col("headband")}" ${st}/><path d="M72 40 L84 34 M72 42 L83 46" stroke="${col("headband")}" stroke-width="5" stroke-linecap="round"/>`;
+  if (A("fedora")) top += `<path d="M16 34 C26 39 74 39 84 34 C76 30 70 31 68 31 L66 18 C60 14 54 19 50 16 C46 19 40 14 34 18 L32 31 C30 31 24 30 16 34 Z" fill="${col("fedora")}" ${st}/><path d="M33 26 L67 26 L67 31 L33 31 Z" fill="#c4162f"/>`;
+  if (A("beret")) top += `<path d="M24 32 C22 20 44 14 60 18 C74 21 80 30 72 34 C60 30 40 30 24 32 Z" fill="${col("beret")}" ${st}/><path d="M48 16 L50 11" ${st}/>`;
+  if (A("flatcap")) top += `<path d="M27 36 C25 22 70 18 74 32 C80 33 84 36 82 39 C70 40 40 38 27 36 Z" fill="${col("flatcap")}" ${st}/>`;
+  if (A("headphones")) top += `<path d="M26 46 C24 20 76 20 74 46" stroke="${AV_O}" stroke-width="8" fill="none"/><path d="M26 46 C24 20 76 20 74 46" stroke="${col("headphones")}" stroke-width="4" fill="none"/><rect x="20" y="40" width="11" height="17" rx="5" fill="${col("headphones")}" ${st}/><rect x="69" y="40" width="11" height="17" rx="5" fill="${col("headphones")}" ${st}/>`;
+  if (A("sunsup")) top += `<path d="M33 30 L67 30 L65 37 C62 40 56 39 54 35 L46 35 C44 39 38 40 35 37 Z" fill="#ff4fa0" ${st}/>`;
+  if (A("hood")) top += `<path d="M24 50 C22 26 34 16 50 16 C66 16 78 26 76 50 C72 34 62 28 50 28 C38 28 28 34 24 50 Z" fill="${col("hood")}" ${st}/>`;
+  if (A("pillbox")) top += `<path d="M32 30 L33 18 C42 15 58 15 67 18 L68 30 C58 33 42 33 32 30 Z" fill="#c4162f" ${st}/><path d="M33 26 C42 29 58 29 67 26" stroke="#ffcf3f" stroke-width="3" fill="none"/><path d="M30 31 C42 35 58 35 70 31" stroke="${AV_O}" stroke-width="3" fill="none"/>`;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img"><defs><clipPath id="${cid}"><circle cx="50" cy="50" r="48"/></clipPath></defs><circle cx="50" cy="50" r="48" fill="${c.bg}"/><g clip-path="url(#${cid})">${back}${body}${face}${hair}${top}</g><circle cx="50" cy="50" r="48" fill="none" stroke="${AV_O}" stroke-width="3.5"/></svg>`;
+}
+
+function botAvatar(id, size) { return `<span class="bav" style="width:${size || 40}px;height:${size || 40}px">${botSVG(id)}</span>`; }
 /* ---------------- setup */
 let setupMode = null;
 function openSetup(mode) {
@@ -805,8 +915,8 @@ function fillPersonas() {
   const pick = store.get("persona", "blaze"), lb = store.get("lbTab", "rally");
   const bots = Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating);
   const LEVELS = [["Beginner", 0, 999], ["Intermediate", 1000, 1499], ["Advanced", 1500, 1999], ["Master", 2000, 99999]];
-  $("lv").innerHTML = LEVELS.map(([nm, lo, hi]) => { const g = bots.filter(p => p.rating >= lo && p.rating <= hi); return g.length ? `<div class="pgh">${nm}</div>` + g.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${p.emoji}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("") : ""; }).join("");
-  $("lbTabs").innerHTML = `<button data-v="rated" aria-pressed="${lb === "rated"}">🏆 Ratings</button><button data-v="daily" aria-pressed="${lb === "daily"}">📅 Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">🎟️ Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${p.emoji} ${esc(p.name)}</button>`).join("");
+  $("lv").innerHTML = LEVELS.map(([nm, lo, hi]) => { const g = bots.filter(p => p.rating >= lo && p.rating <= hi); return g.length ? `<div class="pgh">${nm}</div>` + g.map(p => `<button data-v="${p.id}" aria-pressed="${p.id === pick}"><span class="pe">${botAvatar(p.id, 44)}</span><span><b>${esc(p.name)}</b><small>${p.rating}</small></span></button>`).join("") : ""; }).join("");
+  $("lbTabs").innerHTML = `<button data-v="rated" aria-pressed="${lb === "rated"}">Ratings</button><button data-v="daily" aria-pressed="${lb === "daily"}">Today</button><button data-v="rally" aria-pressed="${lb === "rally"}">Rally</button>` + Marquee.PERSONAS.slice().sort((a, b) => a.rating - b.rating).map(p => `<button data-v="${p.id}" aria-pressed="${p.id === lb}">${botAvatar(p.id, 22)}${esc(p.name)}</button>`).join("");
 }
 fillPersonas();
 for (const segId of ["lv", "tm", "liveTm", "lbTabs", "opk", "ltm"]) $(segId).addEventListener("click", e => {
@@ -830,12 +940,12 @@ $("startBtn").onclick = () => {
   if (setupMode === "link") store.set("linkClock", timer);
   let s;
   if (setupMode === "rally") {
-    s = Marquee.newGame([names[0], "🎟️ The Usher"], { bot: { i: 1, lv: "rally" }, timer: 30, rally: true });
+    s = Marquee.newGame([names[0], "The Usher"], { bot: { i: 1, lv: "rally" }, timer: 30, rally: true });
     G.quip = Marquee.line("rally", "hi");
   } else if (setupMode === "bot") {
     const p = Marquee.persona(segVal("lv")); store.set("persona", p.id);
     const start = segVal("opk"); store.set("openKind", start);
-    s = Marquee.newGame([names[0], p.emoji + " " + p.name], { bot: { i: 1, lv: p.id }, timer, start });
+    s = Marquee.newGame([names[0], p.name], { bot: { i: 1, lv: p.id }, timer, start });
     G.quip = Marquee.line(p.id, "hi");
   }
   else s = Marquee.newGame(names, { timer, lives: setupMode === "link" ? store.get("linkLives", 3) : 3 });
@@ -990,12 +1100,13 @@ function vsHTML(s) {
 }
 function render() {
   const s = G.s; if (!s) return;
+  if (s.p) s.p = s.p.map(n => typeof n === "string" ? n.replace(/^[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\s]+/u, "") || n : n);
   const modeLabel = s.daily ? "Daily #" + s.daily.n : s.rally ? "Rally" : { link: "1v1", bot: "Practice", local: "Pass & play", live: "Party " + (G.live ? G.live.code : "") }[G.mode];
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
-  else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.75">🎟️ Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
+  else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.85">${botAvatar("rally", 26)} Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
   else if (G.mode === "link" && s.p.length === 2 && G.me != null) $("score").innerHTML = vsHTML(s);
-  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"${G.mode === "link" && G.gusers && G.gusers[i] ? ` data-u="${esc(G.gusers[i].name)}"` : ""}><span class="nm">${G.mode === "link" && G.gusers && G.gusers[i] ? avatarHTML(G.gusers[i]) : ""}<span class="t">${esc(name)}</span>${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}${G.mode === "link" && G.gusers && G.gusers[i] && G.gusers[i].r != null ? `<span class="rt">${ratingTxt(G.gusers[i].r, G.gusers[i].rn)}</span>` : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
+  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"${G.mode === "link" && G.gusers && G.gusers[i] ? ` data-u="${esc(G.gusers[i].name)}"` : ""}><span class="nm">${G.mode === "bot" && s.bot && i === s.bot.i && !s.daily ? botAvatar(s.bot.lv, 28) : ""}${G.mode === "link" && G.gusers && G.gusers[i] ? avatarHTML(G.gusers[i]) : ""}<span class="t">${esc(name)}</span>${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}${G.mode === "link" && G.gusers && G.gusers[i] && G.gusers[i].r != null ? `<span class="rt">${ratingTxt(G.gusers[i].r, G.gusers[i].rn)}</span>` : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
   if (G.mode === "link" && !s.daily && !s.rally && s.st !== "over" && G.me != null) {
     const mine = myTurn();
     $("score").innerHTML += `<div class="turnline${mine ? " mine" : ""}"><span class="pdot"></span>${mine ? (s.st === "chal" ? "You've been challenged" : "Your move") : G.awaitingSend ? "Send your link" : "Waiting on " + esc(s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn])}</div>`;
@@ -1020,7 +1131,7 @@ function render() {
   const fuKeys = Object.values(s.fu || {});
   $("fuLine").classList.toggle("hidden", !fuKeys.length);
   $("fuLine").textContent = fuKeys.length ? "Franchises used this game: " + fuKeys.map(k => { const i = Marquee.itemIdx(DB, k); return i == null ? "?" : DB.mTitle[i]; }).join(" · ") : "";
-  $("feedEnd").innerHTML = G.mode === "bot" && G.quip && s.bot ? `<div class="quip"><span>${esc(Marquee.persona(s.bot.lv).emoji)}</span><p>${esc(G.quip)}</p></div>` : (typeof alertTip === "function" ? alertTip(s) : "");
+  $("feedEnd").innerHTML = G.mode === "bot" && G.quip && s.bot ? `<div class="quip">${botAvatar(s.bot.lv, 44)}<p>${esc(G.quip)}</p></div>` : (typeof alertTip === "function" ? alertTip(s) : "");
   renderDock();
   if (s.daily) animateWalker(s);
   requestAnimationFrame(() => { $("feed").scrollTop = $("feed").scrollHeight; });
@@ -1847,24 +1958,33 @@ function openAuth(mode) {
   $("authGo").textContent = authMode === "signup" ? "Create account" : "Log in";
   $("authSwap").textContent = authMode === "signup" ? "Already have an account? Log in" : "New here? Make an account";
   $("authPw").autocomplete = authMode === "signup" ? "new-password" : "current-password";
+  $("authUserHint").style.color = ""; $("authUserHint").textContent = authMode === "signup" ? "3 to 16 letters, numbers or underscores. Not case-sensitive when you log in." : "Not case-sensitive.";
   $("authErr").textContent = ""; $("authUser").value = authMode === "signup" ? (myName() || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 16) : ""; $("authPw").value = "";
   sheet("authSheet", true); setTimeout(() => $("authUser").focus(), 60);
 }
 $("authSwap").onclick = () => openAuth(authMode === "signup" ? "login" : "signup");
-$("authGo").onclick = async () => {
+$("authForm").addEventListener("submit", e => { e.preventDefault(); authSubmit(); });
+$("authUser").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("authPw").focus(); } });
+$("authUser").addEventListener("input", () => {
+  const v = $("authUser").value, bad = v && !/^[A-Za-z0-9_]*$/.test(v);
+  $("authUserHint").style.color = bad ? "var(--warn)" : ""; $("authUserHint").textContent = bad ? "Only letters, numbers and _ (no spaces)." : authMode === "signup" ? "3 to 16 letters, numbers or underscores. Not case-sensitive when you log in." : "Not case-sensitive.";
+});
+async function authSubmit() {
   const name = $("authUser").value.trim(), pw = $("authPw").value;
+  if (authMode === "signup" && !/^[A-Za-z0-9_]{3,16}$/.test(name)) { $("authErr").textContent = "Usernames are 3 to 16 letters, numbers or _ (no spaces)."; return; }
+  if (!name || !pw) { $("authErr").textContent = "Enter your username and password."; return; }
+  if (authMode === "signup" && pw.length < 6) { $("authErr").textContent = "Passwords need at least 6 characters."; return; }
   $("authGo").disabled = true; $("authErr").textContent = "";
   try {
-    const r = await fetch("/api/auth/" + authMode, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, pw }) });
+    const r = await fetch("/api/auth/" + authMode, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ name, pw }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "Couldn't sign in");
     store.set("acct", { token: j.token, name: j.name, u: j.u }); store.set("myName", j.name);
     sheet("authSheet", false); paintAcct(); toast(authMode === "signup" ? `Welcome, ${j.name}!` : `Signed in as ${j.name}`);
     linkDeviceToAccount(); loadMe(); fbSync().then(paintFbChips);
-  } catch (e) { $("authErr").textContent = e.message; }
+  } catch (e) { $("authErr").textContent = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Can't reach the server. Check your connection." : e.message; }
   finally { $("authGo").disabled = false; }
-};
-$("authPw").addEventListener("keydown", e => { if (e.key === "Enter") $("authGo").click(); });
+}
 $("acctBtn").onclick = () => acct() ? openProfile() : openAuth("signup");
 $("pfOut").onclick = async () => {
   try { await fetch("/api/auth/logout", { method: "POST", headers: authH() }); } catch (e) {}
@@ -1882,10 +2002,11 @@ async function linkDeviceToAccount() {
   } catch (e) {}
 }
 async function loadMe() {
-  if (!acct()) return null;
   try {
-    const r = await fetch("/api/me", { headers: authH(), cache: "no-store" });
-    if (r.status === 401) { store.set("acct", null); paintAcct(); return null; }
+    const r = await fetch("/api/me", { headers: authH(), cache: "no-store", credentials: "same-origin" });
+    if (r.status === 401) { if (acct()) { store.set("acct", null); G.meData = null; paintAcct(); renderMyGames(); } return null; }
+    if (!r.ok) return G.meData || null;   // server hiccup: stay signed in
+    if (!acct()) { const peek = await r.clone().json(); store.set("acct", { token: null, name: peek.name, u: peek.u }); store.set("myName", peek.name); setTimeout(() => { fbSync().then(paintFbChips); }, 0); }
     const prevReq = G.meData ? (G.meData.freqIn || []).length : null;
     G.meData = await r.json(); renderMyGames(); paintAcct();
     const nReq = (G.meData.freqIn || []).length; if (prevReq != null && nReq > prevReq) toast("New friend request. Tap your name to see it.");
@@ -2048,7 +2169,7 @@ async function openSend(prev) {
   })();
   const clock = s.tm && s.st !== "over" ? ` (${s.tm >= 60 ? s.tm / 60 + " min" : s.tm + "s"} clock)` : "";
   const livesNote = s.lv && s.rd === 1 && !s.hs.length && s.st !== "over" ? (s.lv === 1 ? " Sudden death: one life each." : ` ${s.lv} lives each.`) : "";
-  const msg = `🎬 Marquee${prev ? ": " + describeMove(prev, s) : ""}\n${ask}${clock}${livesNote}`;
+  const msg = `Marquee${prev ? ": " + describeMove(prev, s) : ""}\n${ask}${clock}${livesNote}`;
   if (saved) G.awaitingSend = false;
   $("sendLead").textContent = saved
     ? (alertsOn() ? "Saved. If they've turned on alerts, they just got a notification. First move of a new game? Send them this link once." : "Saved. Send this link so they know it's their turn. Turn on alerts and you'll get pinged when they go.")
@@ -2280,7 +2401,7 @@ function animateWalker(s) { pxAttach(Marquee.dailyScore(s), s.daily ? s.daily.n 
 function shareText(s) {
   const sq = s.dp.map(d => Marquee.TIERS[d.t].sq).join("") + "⬛".repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length));
   const score = Marquee.dailyScore(s);
-  return `Marquee Daily #${s.daily.n} 🎬\n${seedLabel(s.daily.seed)}\n${sq} ${score} pts\n${Marquee.ERAS[Marquee.eraFor(score)].name}`;
+  return `Marquee Daily #${s.daily.n}\n${seedLabel(s.daily.seed)}\n${sq} ${score} pts\n${Marquee.ERAS[Marquee.eraFor(score)].name}`;
 }
 function dailyResultHTML(s) {
   const score = Marquee.dailyScore(s), era = Marquee.ERAS[Marquee.eraFor(score)];
@@ -2290,7 +2411,7 @@ function dailyResultHTML(s) {
   return `<div class="note end" id="scoreCard"><div class="fine">Daily #${s.daily.n} · ${esc(seedLabel(s.daily.seed))}</div>
     <h3 class="bebas" style="font-size:40px;margin:2px 0">${score} pts</h3>
     <div class="fine">${s.lr && s.lr.why === "wrap" ? "That's a wrap: all 10 turns." : `Run ended after ${s.dp.length} turn${s.dp.length === 1 ? "" : "s"}.`} You reached <b style="color:${era.color}">${esc(era.name)}</b>.</div>
-    <div class="squares" style="margin:8px 0">${s.dp.map(d => Marquee.TIERS[d.t].sq).join("")}${"⬛".repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length))}</div>
+    <div class="squares" style="margin:8px 0">${s.dp.map(d => `<i class="sqt" style="background:${TIER_COLORS[d.t]}"></i>`).join("")}${'<i class="sqt empty"></i>'.repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length))}</div>
     ${best && bi != null ? `<div class="fine">Rarest pick: <b>${esc(DB.label(best.k[0], bi))}</b> ${tierBadge(best.t, best.p)}</div>` : ""}
     <div class="row" style="margin-top:10px"><button class="btn" id="shareDaily">Copy result</button></div>
     ${today && dbx && score > 0 && !posted ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
@@ -2311,9 +2432,9 @@ function openDaily() {
   const n = todayN(), s = savedDay(n), seedKind = (seedFor(n) || "a")[0] === "a" ? "actor" : "movie";
   $("dsDate").textContent = dayLabel(n);
   $("dsTitle").textContent = "Daily #" + n;
-  $("dsTiers").innerHTML = Marquee.TIERS.map((t, i) => `<div><span style="font-size:20px">${t.sq}</span><span><b>${esc(t.name)}</b> <small>${["the answer most people give", "a popular pick", "solid and less obvious", "a real fan's answer", "serious film knowledge", "almost nobody says this"][i]}</small></span><b>${t.pts}</b></div>`).join("");
+  $("dsTiers").innerHTML = Marquee.TIERS.map((t, i) => `<div><i class="sqt" style="background:${TIER_COLORS[i]}"></i><span><b>${esc(t.name)}</b> <small>${["the answer most people give", "a popular pick", "solid and less obvious", "a real fan's answer", "serious film knowledge", "almost nobody says this"][i]}</small></span><b>${t.pts}</b></div>`).join("");
   if (s && s.st === "over") {
-    $("dsBody").innerHTML = `<div class="note"><div class="fine">${esc(seedLabel(s.daily.seed))}</div><div class="bebas" style="font-size:34px">${Marquee.dailyScore(s)} pts · ${esc(Marquee.ERAS[Marquee.eraFor(Marquee.dailyScore(s))].name)}</div><div class="squares">${s.dp.map(d => Marquee.TIERS[d.t].sq).join("")}</div><div class="row" style="margin-top:8px"><button class="btn" data-day="${n}">View game</button><button class="btn" id="dsShare">Copy result</button></div><p class="fine" style="margin-bottom:0">Daily #${n + 1} unlocks at midnight.</p></div>`;
+    $("dsBody").innerHTML = `<div class="note"><div class="fine">${esc(seedLabel(s.daily.seed))}</div><div class="bebas" style="font-size:34px">${Marquee.dailyScore(s)} pts · ${esc(Marquee.ERAS[Marquee.eraFor(Marquee.dailyScore(s))].name)}</div><div class="squares">${s.dp.map(d => `<i class="sqt" style="background:${TIER_COLORS[d.t]};width:14px;height:14px;border-width:1.5px"></i>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn" data-day="${n}">View game</button><button class="btn" id="dsShare">Copy result</button></div><p class="fine" style="margin-bottom:0">Daily #${n + 1} unlocks at midnight.</p></div>`;
   } else {
     $("dsBody").innerHTML = `<p>Today's starting point is a well-known <b>${seedKind}</b>. Ten turns, 30 seconds each, one life. Go for rare answers, but don't get stuck.</p><div class="row"><button class="btn primary" data-day="${n}">${s ? "Resume" : "Play Daily #" + n}</button></div>`;
   }

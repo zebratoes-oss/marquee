@@ -87,7 +87,9 @@ export class Store extends DurableObject {
   }
   async session(t) {
     if (!t) return null; const s = await this.kv.get("sess:" + t);
-    if (!s || s.exp < Date.now()) return null; return s.u;
+    if (!s || s.exp < Date.now()) return null;
+    if (s.exp - Date.now() < 90 * 864e5) { s.exp = Date.now() + SESSION_DAYS * 864e5; await this.kv.put("sess:" + t, s); }   // stay signed in while you keep playing
+    return s.u;
   }
   async logout(t) { if (t) await this.kv.delete("sess:" + t); return { ok: true }; }
   async userName(u) { const x = u && await this.kv.get("user:" + u); return x ? x.name : null; }
@@ -452,13 +454,18 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
     const st = env.STORE.get(env.STORE.idFromName("main"));
-    const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "") || null;
+    // The session token comes from the app (Authorization header) or, as a backup Safari can't wipe, an HttpOnly cookie.
+    const hdr = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "") || null;
+    const ck = ((req.headers.get("cookie") || "").match(/(?:^|;\s*)mq_s=([A-Za-z0-9_-]{20,64})/) || [])[1] || null;
     try {
-      const me = token ? await st.session(token) : null;
-      if (p === "/api/auth/signup" && req.method === "POST") { const b = await body(req); return json(await st.signup(String(b.name || "").trim(), b.pw)); }
-      if (p === "/api/auth/login" && req.method === "POST") { const b = await body(req); return json(await st.login(String(b.name || "").trim(), b.pw)); }
-      if (p === "/api/auth/logout" && req.method === "POST") return json(await st.logout(token));
-      if (p === "/api/me") { if (!me) return bad("signed out", 401); return json(await st.me(me)); }
+      let token = hdr, me = hdr ? await st.session(hdr) : null;
+      if (!me && ck) { me = await st.session(ck); if (me) token = ck; }
+      const cookieFor = t => `mq_s=${t}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+      const withCookie = (resp, t) => { const r = new Response(resp.body, resp); r.headers.append("set-cookie", t ? cookieFor(t) : "mq_s=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"); return r; };
+      if (p === "/api/auth/signup" && req.method === "POST") { const b = await body(req); const r = await st.signup(String(b.name || "").trim(), b.pw); return withCookie(json(r), r.token); }
+      if (p === "/api/auth/login" && req.method === "POST") { const b = await body(req); const r = await st.login(String(b.name || "").trim(), b.pw); return withCookie(json(r), r.token); }
+      if (p === "/api/auth/logout" && req.method === "POST") { if (hdr) await st.logout(hdr); if (ck) await st.logout(ck); return withCookie(json({ ok: true }), null); }
+      if (p === "/api/me") { if (!me) return bad("signed out", 401); return withCookie(json(await st.me(me)), token); }
       if (p === "/api/rate/bot" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateBot(me, String(b.lv || ""), String(b.rid || ""), !!b.won)); }
       if (p === "/api/rate/group" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateGroup(String(b.room || ""), me)); }
       if (p === "/api/room/claim" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.claimRoom(String(b.room || ""), String(b.uid || ""), me)); }
