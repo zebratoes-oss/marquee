@@ -182,6 +182,45 @@ export class Store extends DurableObject {
     await this.kv.put("av:" + u, { type: "image/" + m[1], b64: m[2] }); usr.av = (usr.av || 0) + 1; await this.kv.put("user:" + u, usr);
     return { av: usr.av };
   }
+  /* ---------- pictures: IMDb headshots and posters, then Wikimedia; cached for two weeks (misses for a day) */
+  async photo(id, name) {
+    const key = "ph:" + id, hit = await this.kv.get(key);
+    if (hit && (hit.src || Date.now() - hit.at < 864e5)) return hit.src ? hit : null;
+    let res = null;
+    const fromImdb = async q => {
+      const r = await fetch("https://v3.sg.media-imdb.com/suggestion/" + encodeURIComponent(q[0].toLowerCase()) + "/" + encodeURIComponent(q.toLowerCase()) + ".json", { headers: { "user-agent": "Mozilla/5.0 (Marquee movie game)", accept: "application/json" } });
+      if (!r.ok) return null; const j = await r.json();
+      const d = (j.d || []).find(x => x.id === id && x.i && x.i.imageUrl); if (!d) return null;
+      const src = d.i.imageUrl.replace(/\._V1_.*\.(jpg|png)$/i, "._V1_QL80_UX480_.$1");
+      return { src, page: "https://www.imdb.com/" + (id.startsWith("tt") ? "title/" : "name/") + id + "/mediaindex/", credit: "IMDb" };
+    };
+    try { res = await fromImdb(id); } catch (e) {}
+    if (!res && name) try { res = await fromImdb(name.replace(/[^\p{L}\p{N} ]/gu, "").slice(0, 60)); } catch (e) {}
+    if (!res) try {
+      const q = `SELECT ?img WHERE { ?p wdt:P345 "${id}" . ?p wdt:P18 ?img } LIMIT 1`;
+      const r = await fetch("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), { headers: { accept: "application/sparql-results+json", "user-agent": "Marquee movie game (themoviegame.uk)" } });
+      const b = r.ok && (await r.json()).results.bindings[0];
+      if (b && b.img) { const src = b.img.value.replace(/^http:/, "https:"), file = decodeURIComponent(src.split("/").pop()); res = { src: src + "?width=480", page: "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(file.replace(/ /g, "_")), credit: "Wikimedia Commons" }; }
+    } catch (e) {}
+    await this.kv.put(key, res ? Object.assign({ at: Date.now() }, res) : { at: Date.now() });
+    return res;
+  }
+  /* ---------- nudges: ping the player who's up, once per 8 hours per turn */
+  async nudge(gid, seat, ep, u) {
+    const g = await this.kv.get("game:" + gid); const s = g && g.state;
+    if (!s || s.st === "over") throw new Error("Game is over");
+    if (seat == null || seat === s.tn) throw new Error("It's your turn");
+    if (!((u && g.users && g.users[seat] === u) || (ep && g.seats && g.seats[seat] === ep))) throw new Error("Only a player can nudge");
+    const now = Date.now(), wait = 8 * 3600e3;
+    if (g.nudge && g.nudge.v === g.v && now - g.nudge.at < wait) return { ok: false, nudge: g.nudge, next: g.nudge.at + wait };
+    const who = s.p[seat] || "Your friend", targets = new Set();
+    if (g.seats && g.seats[s.tn]) targets.add(g.seats[s.tn]);
+    for (const e of await this.userEps(g.users && g.users[s.tn])) targets.add(e);
+    let pushed = 0;
+    for (const t of targets) pushed += await this.notify(t, { title: `${who} nudged you`, body: `It's your move in Marquee vs ${who}.` }, "/#g-" + gid);
+    if (pushed) { g.nudge = { v: g.v, at: now, by: seat }; await this.kv.put("game:" + gid, g); }
+    return { ok: true, pushed, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, next: pushed ? now + wait : 0 };
+  }
   async avatar(u) { return await this.kv.get("av:" + String(u || "").toLowerCase()); }
   async addGameToUser(u, gid) {
     const user = await this.kv.get("user:" + u); if (!user) return;
@@ -199,7 +238,7 @@ export class Store extends DurableObject {
   async gameGet(gid) {
     const g = await this.kv.get("game:" + gid); if (!g) return null;
     const users = await this.seatUsers(g);
-    return { state: g.state, v: g.v, users, rated: g.rated || null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
+    return { state: g.state, v: g.v, users, rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSave(gid, state, baseV, seat, ep, notice, from, u) {
     const cur = await this.kv.get("game:" + gid);
@@ -345,6 +384,10 @@ export default {
         if (b.op === "query") return json(await st.colQuery("scores", b.where, b.order, b.limit));
         return bad("bad op");
       }
+      const ph = /^\/api\/photo\/((?:nm|tt)\d{7,9})$/.exec(p);
+      if (ph) { const r = await st.photo(ph[1], (url.searchParams.get("name") || "").slice(0, 80)); return new Response(JSON.stringify(r || {}), { headers: { "content-type": "application/json", "cache-control": r ? "public, max-age=86400" : "public, max-age=3600" } }); }
+      const nm = /^\/api\/game\/([a-z0-9]+)\/nudge$/.exec(p);
+      if (nm && req.method === "POST") { if (!GID_RE.test(nm[1])) return bad("bad game id"); const b = await body(req); return json(await st.nudge(nm[1], b.seat == null ? null : +b.seat, b.ep || null, me)); }
       const gm = /^\/api\/game\/([a-z0-9]+)(\/seat)?$/.exec(p);
       if (gm) {
         const gid = gm[1]; if (!GID_RE.test(gid)) return bad("bad game id");
@@ -356,6 +399,6 @@ export default {
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
-    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out/.test(m) ? 400 : 500); }
+    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player/.test(m) ? 400 : 500); }
   }
 };
