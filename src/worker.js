@@ -186,6 +186,38 @@ export class Store extends DurableObject {
     await this.kv.put("av:" + u, { type: "image/" + m[1], b64: m[2] }); usr.av = (usr.av || 0) + 1; await this.kv.put("user:" + u, usr);
     return { av: usr.av };
   }
+  /* ---------- Cut Tracker (/cut): its own accounts, settings and daily logs, private per account */
+  async cutSignup(name, pw) {
+    if (!UNAME_RE.test(name || "")) throw new Error("Usernames are 3 to 16 letters, numbers or _");
+    if (typeof pw !== "string" || pw.length < 6 || pw.length > 128) throw new Error("Passwords need at least 6 characters");
+    const u = name.toLowerCase(); if (await this.kv.get("cu:" + u)) throw new Error("That username is taken");
+    const h = await hashPw(pw); await this.kv.put("cu:" + u, { u, name, salt: h.salt, hash: h.hash, created: Date.now() });
+    return this.cutSession(u, name);
+  }
+  async cutLogin(name, pw) {
+    const u = String(name || "").toLowerCase(), user = await this.kv.get("cu:" + u), lock = (await this.kv.get("cfails:" + u)) || { n: 0, until: 0 };
+    if (lock.until > Date.now()) throw new Error("Too many tries. Wait 10 minutes.");
+    if (!user || (await hashPw(String(pw || ""), user.salt)).hash !== user.hash) { lock.n++; if (lock.n >= 10) { lock.n = 0; lock.until = Date.now() + 6e5; } await this.kv.put("cfails:" + u, lock); throw new Error("Wrong username or password"); }
+    await this.kv.delete("cfails:" + u); return this.cutSession(u, user.name);
+  }
+  async cutSession(u, name) { const t = b64u(crypto.getRandomValues(new Uint8Array(24))); await this.kv.put("cs:" + t, { u, exp: Date.now() + SESSION_DAYS * 864e5 }); return { token: t, name, u }; }
+  async cutWho(t) {
+    if (!t) return null; const s = await this.kv.get("cs:" + t); if (!s || s.exp < Date.now()) return null;
+    if (s.exp - Date.now() < 90 * 864e5) { s.exp = Date.now() + SESSION_DAYS * 864e5; await this.kv.put("cs:" + t, s); }
+    return s.u;
+  }
+  async cutLogout(t) { if (t) await this.kv.delete("cs:" + t); return { ok: true }; }
+  async cutState(u) {
+    const user = await this.kv.get("cu:" + u); if (!user) return null; const days = {};
+    for (const [k, v] of await this.kv.list({ prefix: "cd:" + u + ":" })) days[k.slice(("cd:" + u + ":").length)] = v;
+    return { name: user.name, u, settings: (await this.kv.get("cset:" + u)) || null, days };
+  }
+  async cutPutSettings(u, s) { if (!s || typeof s !== "object" || JSON.stringify(s).length > 8000) throw new Error("bad settings"); await this.kv.put("cset:" + u, s); return { ok: true }; }
+  async cutPutDay(u, k, d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !d || typeof d !== "object" || !Array.isArray(d.foods) || JSON.stringify(d).length > 60000) throw new Error("bad day");
+    await this.kv.put("cd:" + u + ":" + k, d); return { ok: true };
+  }
+  async cutAiTick(u) { const k = "cai:" + u + ":" + new Date().toISOString().slice(0, 10), n = ((await this.kv.get(k)) || 0) + 1; if (n > 120) return false; await this.kv.put(k, n); return true; }
   /* ---------- friends: requests, accept/decline, list with head-to-head */
   async friendTarget(name) { const t = await this.kv.get("user:" + String(name || "").toLowerCase().trim()); if (!t) throw new Error("No player with that username"); return t; }
   async friendRequest(u, name) {
@@ -469,6 +501,34 @@ export default {
       if (p === "/api/rate/bot" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateBot(me, String(b.lv || ""), String(b.rid || ""), !!b.won)); }
       if (p === "/api/rate/group" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateGroup(String(b.room || ""), me)); }
       if (p === "/api/room/claim" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.claimRoom(String(b.room || ""), String(b.uid || ""), me)); }
+      if (p.startsWith("/api/cut/")) {
+        const chdr = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "") || null;
+        const cck = ((req.headers.get("cookie") || "").match(/(?:^|;\s*)ct_s=([A-Za-z0-9_-]{20,64})/) || [])[1] || null;
+        let ct = chdr, cu = chdr ? await st.cutWho(chdr) : null;
+        if (!cu && cck) { cu = await st.cutWho(cck); if (cu) ct = cck; }
+        const ckie = (resp, t) => { const r = new Response(resp.body, resp); r.headers.append("set-cookie", t ? `ct_s=${t}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax` : "ct_s=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"); return r; };
+        try {
+          if (p === "/api/cut/signup" && req.method === "POST") { const b = await body(req); const r = await st.cutSignup(String(b.name || "").trim(), b.pw); return ckie(json(r), r.token); }
+          if (p === "/api/cut/login" && req.method === "POST") { const b = await body(req); const r = await st.cutLogin(String(b.name || "").trim(), b.pw); return ckie(json(r), r.token); }
+          if (p === "/api/cut/logout" && req.method === "POST") { if (chdr) await st.cutLogout(chdr); if (cck) await st.cutLogout(cck); return ckie(json({ ok: true }), null); }
+          if (!cu) return bad("signed out", 401);
+          if (p === "/api/cut/state") { const r = await st.cutState(cu); if (!r) return bad("signed out", 401); r.ai = !!env.ANTHROPIC_API_KEY; return ckie(json(r), ct); }
+          if (p === "/api/cut/settings" && req.method === "PUT") return json(await st.cutPutSettings(cu, await body(req)));
+          const dm = /^\/api\/cut\/day\/(\d{4}-\d{2}-\d{2})$/.exec(p);
+          if (dm && req.method === "PUT") return json(await st.cutPutDay(cu, dm[1], await body(req)));
+          if (p === "/api/cut/ai" && req.method === "POST") {
+            if (!env.ANTHROPIC_API_KEY) return bad("ai_off", 503);
+            const b = await body(req), prompt = String(b.prompt || "").slice(0, 4000); if (!prompt) return bad("empty");
+            if (!(await st.cutAiTick(cu))) return bad("rate_limited", 429);
+            const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+              body: JSON.stringify({ model: env.CUT_MODEL || "claude-haiku-5-5", max_tokens: 800, messages: [{ role: "user", content: prompt }] }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) return bad("upstream_error", 502);
+            return json({ text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join("") });
+          }
+          return bad("not found", 404);
+        } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|bad |too big/.test(m) ? 400 : 500); }
+      }
       if (p.startsWith("/api/friends")) {
         if (!me) return bad("signed out", 401);
         if (req.method === "GET") return json(await st.friendsList(me));
