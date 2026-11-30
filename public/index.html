@@ -254,6 +254,7 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .getbetter h2{font-size:28px!important}.getbetter .row{grid-column:1/-1}.getbetter .row a{flex:1;text-align:center;text-decoration:none}
 /* ---- grouped bots */
 .pgh{grid-column:1/-1;font:400 18px/1 "Bebas Neue",sans-serif;letter-spacing:.1em;color:var(--muted);margin:8px 2px 0}
+.sugg button:first-child{border-top:0}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -341,7 +342,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 .strikes i{width:9px;height:9px;border-radius:50%;border:2px solid var(--muted)}
 .strikes i.on{background:var(--warn);border-color:var(--warn)}
 .sugg{position:absolute;left:0;right:0;bottom:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px #0003;overflow:hidden;max-height:min(52vh,420px);overflow-y:auto}
-.sugg button{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 12px;min-height:52px}
+.sugg button{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 12px;min-height:52px}
 .sugg button[aria-selected=true]{background:color-mix(in srgb,var(--blue) 12%,transparent)}
 .sugg .poster{width:36px;height:50px;font-size:15px}.sugg .mono{width:36px;height:36px;font-size:13px}
 .sugg small{display:block;color:var(--muted);font-size:13px}
@@ -1075,7 +1076,7 @@ setInterval(() => {
 const q = $("q");
 q.addEventListener("input", () => suggest());
 q.addEventListener("keydown", e => {
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!G.hits.length) return; G.sel = (G.sel + (e.key === "ArrowDown" ? 1 : G.hits.length - 1)) % G.hits.length; paintSugg(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!G.hits.length) return; G.sel = (G.sel + (e.key === "ArrowUp" ? 1 : G.hits.length - 1)) % G.hits.length; paintSugg(); }
   else if (e.key === "Enter") { e.preventDefault(); if (G.hits.length) choose(G.hits[G.sel]); }
   else if (e.key === "Escape") hideSugg();
 });
@@ -1108,11 +1109,14 @@ function altsFor(kind, idx) {
 function paintSugg() {
   const box = $("sugg"), k = G.kind;
   if (!G.hits.length) { box.innerHTML = `<div class="fine" style="padding:12px">No ${k === "m" ? "movie" : "actor"} by that name in the game's IMDb list.</div>`; box.classList.remove("hidden"); return; }
-  box.innerHTML = G.hits.map((i, n) => {
+  box.innerHTML = G.hits.map((i, n) => [i, n]).reverse().map(([i, n]) => {
     const sub = k === "m" ? `${DB.mYear[i] || ""}${DB.mRating[i] ? " · ★ " + DB.mRating[i].toFixed(1) : ""}` : esc(DB.dupTag(i));
     return `<button role="option" aria-selected="${n === G.sel}" data-i="${i}">${k === "m" ? posterHTML(i) : monoHTML(i)}<span>${esc(k === "m" ? DB.mTitle[i] : DB.aName[i])}<small>${sub}</small></span></button>`;
   }).join("");
   box.classList.remove("hidden");
+  // the list opens above the box: keep the best match at the bottom, in view
+  const cur = box.querySelector("[aria-selected=true]");
+  if (G.sel === 0 || !cur) box.scrollTop = box.scrollHeight; else cur.scrollIntoView({ block: "nearest" });
 }
 // A tap picks; dragging to scroll the list never does (the old version picked on touch-down).
 let suggTap = null;
