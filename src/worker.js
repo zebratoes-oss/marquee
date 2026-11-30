@@ -364,6 +364,7 @@ export default {
       }
       if (p === "/api/vapid") return json({ key: (await st.vapid()).pub });
       if (p === "/api/push/register" && req.method === "POST") { const b = await body(req); return json(await st.register(b.sub, me)); }
+      if (p === "/api/push/test" && req.method === "POST") { const b = await body(req); if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json({ pushed: await st.notify(b.ep, { title: "Marquee alerts are on", body: "This is what you'll get when it's your move. Tap it to jump into the game." }, "/") }); }
       if (p === "/api/inbox") { const ep = url.searchParams.get("ep") || ""; return json(await st.inbox(ep) || {}); }
 
       if (p === "/api/doc" && req.method === "POST") {

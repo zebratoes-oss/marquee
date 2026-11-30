@@ -219,6 +219,14 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .poster::before{left:2px}.poster::after{right:2px}
 .poster .pt{display:block;padding:0 4px;text-shadow:0 1px 2px #0007}
 .poster .py{font:600 9px/1 Inter,sans-serif;letter-spacing:.06em;opacity:.8}
+.gsteps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;counter-reset:g}
+.gsteps li{counter-increment:g;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;font-size:15px;line-height:1.45}
+.gsteps li::before{content:counter(g);width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:400 18px/1 "Bebas Neue",sans-serif}
+.gsteps li.done::before{content:"✓";background:var(--good,#1c8a4a)}
+.gsteps .ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--card);border:1px solid var(--line);vertical-align:-7px;margin:0 2px}
+.gsteps small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.gbox{margin-top:14px;border-radius:12px;background:var(--bg);padding:10px 12px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.gbox b{color:var(--ink)}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -380,7 +388,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <p>Name an actor. Name a movie they're in. Name someone else in it. Keep the chain alive — and call the bluff when you think your friend is stuck.</p>
   </div></section>
   <div class="wrap">
-    <button class="alertbar hidden" id="alertBar"><span class="bell"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span><b>Turn on turn alerts</b><small>Get a notification when it's your move in a 1v1 game.</small></span><span class="fine">Set up</span></button>
+    <button class="alertbar hidden" id="alertBar"><span class="bell"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span><b>Turn on turn alerts</b><small id="alertBarSub">Get a notification when it's your move in a 1v1 game.</small></span><span class="fine">Set up</span></button>
     <div class="menu">
       <button class="dailycard" data-mode="daily">
         <span class="dc-bulbs"></span>
@@ -408,6 +416,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       <ol class="lb" id="lbList"></ol><p class="fine" id="lbNote"></p></section>
     <div class="stat" id="stats"></div>
     <p class="fine" id="srcline"></p>
+    <p class="fine" style="text-align:center;margin:0 0 12px"><button class="link" id="guideLink" style="min-height:0;padding:4px">Home Screen app &amp; turn alerts: how to set up</button></p>
     <details class="rules"><summary>How to play</summary>
       <ol>
         <li>1v1: you each play when you open the latest link, and your shot clock starts the moment you open it.</li>
@@ -493,10 +502,10 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 </div></div></div>
 
 <div class="sheet hidden" id="installSheet"><div><div class="wrap">
-  <h2 style="font-size:34px">Alerts on iPhone</h2>
-  <p class="fine">iPhones only send website alerts once the site is on your Home Screen.</p>
-  <ol class="fine" style="font-size:15px;line-height:1.6;color:var(--ink)"><li>Tap the <b>Share</b> button in Safari.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Marquee</b> from your Home Screen and tap <b>Turn on turn alerts</b>.</li></ol>
-  <div class="row" style="margin-top:12px"><button class="btn primary" data-close>Got it</button></div>
+  <h2 style="font-size:34px" id="guideTitle">Get turn alerts</h2>
+  <p class="fine" id="guideLead"></p>
+  <div id="guideBody"></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-close>Close</button><button class="btn primary" id="guideGo">Turn on alerts</button></div>
 </div></div></div>
 
 <div class="sheet hidden" id="nameSheet"><div><div class="wrap">
@@ -601,6 +610,7 @@ async function boot() {
   } catch (e) { $("lmsg").textContent = "Couldn't load the cast list. Reload to try again."; return; }
   $("loading").classList.add("hidden");
   renderHome(); renderMyGames(); paintAlerts(); loadMe();
+  if (standalone() && !acct() && !store.get("saSeen", false)) { store.set("saSeen", true); setTimeout(() => { toast("Welcome to the app! Log in to bring over your games and rating."); openAuth("login"); }, 900); }
   refreshDailyCard();
   route();
   initLive();
@@ -1262,17 +1272,74 @@ const alertsOn = () => !!pushEp() && "Notification" in window && Notification.pe
 function b64uBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); const raw = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
 function paintAlerts() {
   const on = alertsOn();
+  if ($("alertBarSub")) $("alertBarSub").textContent = isIOS && !standalone() ? "iPhone: add Marquee to your Home Screen to get pinged on your move. Tap for steps." : "Get a notification when it's your move in a 1v1 game.";
   $("alertBar").classList.toggle("hidden", on);
   $("alertBtn2").classList.toggle("hidden", on || G.mode !== "link");
 }
+/* ---------------- step-by-step guide: Home Screen app + turn alerts, per device */
+const ICO_SHARE = '<span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>';
+const ICO_DOTS = '<span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>';
+const ICO_PLUS = '<span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>';
+const isAndroid = /Android/i.test(navigator.userAgent);
+const iosSafari = isIOS && /Safari/i.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|GSA\//i.test(navigator.userAgent);
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+function openGuide() {
+  const perm = "Notification" in window ? Notification.permission : "default", on = alertsOn(), signed = !!acct();
+  let lead = "", steps = [], box = "", go = on ? "Send a test alert" : "Turn on alerts";
+  if (isIOS && !standalone()) {
+    lead = "iPhones only send alerts from websites that are added to your Home Screen. It takes about 30 seconds, and the app works exactly like the site.";
+    steps = [
+      iosSafari ? `Tap the Share button ${ICO_SHARE} in Safari.<small>On newer iPhones it's in the ${ICO_DOTS} menu next to the address bar. Then tap <b>Share</b>.</small>`
+                : `Tap the Share button ${ICO_SHARE} in your browser's menu.<small>If you don't see <b>Add to Home Screen</b>, open themoviegame.uk in Safari and do it from there.</small>`,
+      `Scroll down and tap <b>Add to Home Screen</b> ${ICO_PLUS}.<small>If you see an <b>Open as Web App</b> switch, leave it on. Then tap <b>Add</b>.</small>`,
+      `Open <b>Marquee</b> from your Home Screen (not Safari).`,
+      signed ? `Log in again with <b>${esc(acct().name)}</b>.<small>The Home Screen app starts fresh, so logging in brings your games, record and rating over.</small>` : `Make an account or log in.<small>The Home Screen app starts fresh. With an account, your games and rating come with you.</small>`,
+      `Tap <b>Turn on alerts</b>, then <b>Allow</b>.`
+    ];
+    box = `<b>Already did this and alerts stopped?</b> Open iPhone <b>Settings</b>, then <b>Notifications</b>, then <b>Marquee</b>, and turn on <b>Allow Notifications</b>.`;
+    go = "Got it";
+  } else if (perm === "denied") {
+    lead = "Alerts are blocked for this site right now, so the site can't ask again. Here's how to unblock them:";
+    steps = isIOS ? [`Open iPhone <b>Settings</b>, then <b>Notifications</b>.`, `Tap <b>Marquee</b> and turn on <b>Allow Notifications</b>.`, `Come back here and tap <b>Turn on alerts</b>.`]
+      : isAndroid ? [`Tap the ${ICO_DOTS} menu in Chrome, then the <b>i</b> or the lock icon next to the address.`, `Tap <b>Permissions</b> (or <b>Site settings</b>), then <b>Notifications</b>, and choose <b>Allow</b>.`, `Reload the page and tap <b>Turn on alerts</b>.`]
+      : [`Click the lock or settings icon at the left of the address bar.`, `Set <b>Notifications</b> to <b>Allow</b>.`, `Reload the page and click <b>Turn on alerts</b>.`];
+  } else if (on) {
+    lead = "Alerts are on for this " + (isIOS || isAndroid ? "phone" : "browser") + ". You'll get a notification whenever it's your move, and tapping it opens that game.";
+    steps = [`Send yourself a test to make sure it comes through.`, signed ? `You're signed in, so alerts follow your account to any phone where you turn them on.` : `Make an account so alerts follow you to any phone where you turn them on.`];
+    box = isIOS ? "If nothing shows up, check <b>Settings</b>, then <b>Notifications</b>, then <b>Marquee</b>. Focus modes can also hide alerts." : "If nothing shows up, check that notifications are allowed for your browser in your device settings, and that Do Not Disturb is off.";
+  } else {
+    lead = isAndroid ? "Get a notification whenever it's your move, even with Chrome closed." : isIOS ? "You're in the Home Screen app, so alerts work here." : "Get a notification whenever it's your move, as long as your browser is running.";
+    steps = [`Tap <b>Turn on alerts</b> below.`, `When your ${isIOS || isAndroid ? "phone" : "browser"} asks, tap <b>Allow</b>.`, `Send yourself a test alert to check it works.`];
+    if (isAndroid) box = installEvt ? `Want an app icon too? <button class="link" id="guideInstall" style="min-height:0;padding:0">Install Marquee</button> to add it to your Home screen.` : `Want an app icon too? Tap the ${ICO_DOTS} menu in Chrome, then <b>Add to Home screen</b> or <b>Install app</b>.`;
+    if (isIOS && !signed) box = "Tip: log in here so your games and rating from Safari show up in the app.";
+  }
+  $("guideTitle").textContent = isIOS && !standalone() ? "Add Marquee to your Home Screen" : perm === "denied" ? "Unblock alerts" : on ? "Alerts are on" : "Get turn alerts";
+  $("guideLead").textContent = lead;
+  $("guideBody").innerHTML = `<ol class="gsteps">${steps.map(t => `<li><span>${t}</span></li>`).join("")}</ol>${box ? `<div class="gbox">${box}</div>` : ""}`;
+  $("guideGo").textContent = go;
+  $("guideGo").classList.toggle("hidden", perm === "denied" && !(isIOS && !standalone()));
+  sheet("installSheet", true);
+  const ib = $("guideInstall"); if (ib) ib.onclick = async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; };
+}
+$("guideLink").onclick = openGuide;
+$("guideGo").onclick = async () => {
+  if (isIOS && !standalone()) return sheet("installSheet", false);
+  if (alertsOn()) {
+    try { const r = await fetch("/api/push/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ep: pushEp() }) }); const j = await r.json(); toast(j.pushed ? "Test sent. It should pop up in a few seconds." : "Couldn't reach this device. Try turning alerts off and on."); }
+    catch (e) { toast("Couldn't send a test right now"); }
+    return;
+  }
+  await enableAlerts(); if (alertsOn()) openGuide();
+};
 async function enableAlerts() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    if (isIOS && !standalone()) return sheet("installSheet", true);
+    if (isIOS && !standalone()) return openGuide();
     return toast("This browser can't show alerts. Try Chrome, or Safari on a Mac.");
   }
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== "granted") return toast("Alerts are blocked. Allow notifications for this site in your settings.");
+    if (perm !== "granted") return openGuide();
     const reg = await navigator.serviceWorker.ready;
     const { key } = await (await fetch("/api/vapid")).json();
     let sub = await reg.pushManager.getSubscription();
@@ -1282,11 +1349,12 @@ async function enableAlerts() {
     store.set("pushEp", sub.endpoint);
     for (const [gid, g] of Object.entries(store.get("games", {}))) if (g.me != null) claimSeat(gid, g.me);
     if (G.mode === "link" && G.s && G.s.gid && G.me != null) claimSeat(G.s.gid, G.me);
-    paintAlerts(); toast("Alerts on. You'll get a notification when it's your move.");
+    paintAlerts(); toast("Alerts on. Send yourself a test to check.");
   } catch (e) { toast("Couldn't turn on alerts. Try again."); }
 }
-$("alertBar").onclick = enableAlerts;
-$("alertBtn2").onclick = enableAlerts;
+const alertsEntry = () => (isIOS && !standalone()) || ("Notification" in window && Notification.permission === "denied") ? openGuide() : enableAlerts();
+$("alertBar").onclick = alertsEntry;
+$("alertBtn2").onclick = alertsEntry;
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   navigator.serviceWorker.addEventListener("message", e => {
@@ -1373,13 +1441,13 @@ document.addEventListener("click", e => {
 function alertTip(s) {
   if (G.mode !== "link" || !s || s.st === "over" || alertsOn() || store.get("tipHidden:" + s.gid, false)) return "";
   const bell = '<span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>';
-  if (isIOS && !standalone()) return `<div class="tipmini">${bell}<span><b>Turn alerts</b><small>iPhone needs the Home Screen app for alerts:</small></span><button class="btn" data-tip="copy">Copy link</button><button class="x" data-tip="hide" aria-label="Hide">×</button>
-    <ol><li>Tap <b>Copy link</b>, then in Safari tap <b>Share</b> and <b>Add to Home Screen</b>.</li><li>Open <b>Marquee</b> from your Home Screen, paste the link into <b>Open a game link</b> and tap <b>Turn on alerts</b>.</li></ol></div>`;
+  if (isIOS && !standalone()) return `<div class="tipmini">${bell}<span><b>Turn alerts</b><small>On iPhone, add Marquee to your Home Screen first.</small></span><button class="btn primary" data-tip="guide">Show me</button><button class="x" data-tip="hide" aria-label="Hide">×</button></div>`;
   return `<div class="tipmini">${bell}<span><b>Turn alerts</b><small>Get pinged on your move, even with the site closed.</small></span><button class="btn primary" data-tip="on">Turn on</button><button class="x" data-tip="hide" aria-label="Hide">×</button></div>`;
 }
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-tip]"); if (!t || !G.s) return;
-  if (t.dataset.tip === "on") return enableAlerts();
+  if (t.dataset.tip === "on") return alertsEntry();
+  if (t.dataset.tip === "guide") return openGuide();
   if (t.dataset.tip === "hide") { store.set("tipHidden:" + G.s.gid, true); render(); return; }
   if (t.dataset.tip === "copy") { const ok = await copyPlain(ARTIFACT_URL + "#g-" + G.s.gid); toast(ok ? "Game link copied" : "Couldn't copy. Use the link from your texts."); }
 });
