@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="80ec48fd09">
+<meta name="mq-build" content="e7f669a9dd">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -395,6 +395,9 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .grp-pick{width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;margin-bottom:6px;font:inherit;color:inherit;cursor:pointer}
 .grp-pick .gchk{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex:none}
 .grp-pick[aria-pressed=true]{border-color:#11845b}.grp-pick[aria-pressed=true] .gchk{background:#11845b;border-color:#11845b}
+.lk-swap{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:50%;border:2px solid #7fd34e;background:#eaffdc;color:#1d4d12;cursor:pointer;box-shadow:0 3px 0 #2f7a1f;transition:transform .15s}
+.lk-swap:active{transform:translateY(2px) rotate(180deg);box-shadow:0 1px 0 #2f7a1f}
+.lk-swap.hidden{display:none}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -646,7 +649,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
   <div class="lk-wrap">
     <div class="lk-stage"><canvas id="lkcv" height="64"></canvas><div class="lk-banner" id="lkBanner"></div></div>
     <div class="lk-card">
-      <div class="lk-ends"><div class="lk-end" id="lkFrom"></div><div class="lk-mid"><b id="lkPar">Par 3</b><small id="lkYds"></small><small class="tapme" style="display:block;margin-top:4px">Tap a photo to see it big</small></div><div class="lk-end r" id="lkTo"></div></div>
+      <div class="lk-ends"><div class="lk-end" id="lkFrom"></div><div class="lk-mid"><button class="lk-swap hidden" id="lkSwap" aria-label="Swap which actor you start from" title="Start from the other actor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></button><b id="lkPar">Par 3</b><small id="lkYds"></small><small class="tapme" style="display:block;margin-top:4px">Tap a photo to see it big</small></div><div class="lk-end r" id="lkTo"></div></div>
       <div class="lk-score"><div><b id="lkStrokes">0</b><span>Strokes</span></div><div><b id="lkPen">0</b><span>Penalties</span></div><div><b id="lkVs">E</b><span id="lkVsL">To par</span></div></div>
     </div>
     <div class="lk-path" id="lkPath"></div>
@@ -2036,6 +2039,9 @@ window.__lkPreview = n => { const P = lkPuzzle(n); return P && "par " + P.par + 
 let LK = null;   // { P, st (saved), toB (distances to the target) }
 const lkSaved = n => store.get("lk:" + n, null);
 function lkState(n) { return lkSaved(n) || { n, path: [["a", lkPuzzle(n).a]], strokes: 0, pen: 0, done: false, picked: false }; }
+// you can start from either actor: these are the ends as you're playing it
+const lkA = () => LK.st.flip ? LK.P.b : LK.P.a, lkB = () => LK.st.flip ? LK.P.a : LK.P.b;
+function lkCanSwap() { const st = LK.st; return !st.done && st.path.length === 1 && !st.strokes && !st.pen; }
 function lkRemaining(item) {   // half-steps left to the pin from this point in the path
   const d = LK.toB.dist, far = LK.P.par + 3;
   if (item[0] === "a") { const x = d[item[1]]; return 2 * (x < 0 ? far : x); }
@@ -2045,7 +2051,7 @@ const lkProgress = item => Math.max(0, Math.min(1, 1 - lkRemaining(item) / (2 * 
 function openLinks(day) {
   if (!DB) return;
   const n = typeof day === "number" ? day : todayN(), P = lkPuzzle(n); if (!P) return toast("Couldn't set up that hole.");
-  LK = { P, st: lkState(n), toB: lkBfs(P.b, 9) };
+  const st0 = lkState(n); LK = { P, st: st0, toB: lkBfs(st0.flip ? P.a : P.b, 9) };
   show("links"); scrollTo(0, 0); lkRender(); lkScene.attach(); lkScene.restore(LK.st);
   if (!LK.st.done && !store.get("lkRulesSeen", false)) { store.set("lkRulesSeen", true); setTimeout(() => $("lkRules").click(), 400); }
 }
@@ -2053,8 +2059,10 @@ function lkCur() { return LK.st.path[LK.st.path.length - 1]; }
 function lkRender() {
   const P = LK.P, st = LK.st, cur = lkCur(), need = cur[0] === "a" ? "m" : "a";
   $("lkTtl").innerHTML = `Daily Links<small>Hole #${P.n}${P.n === todayN() ? "" : " (archive)"} · Par ${P.par}</small>`;
-  $("lkFrom").innerHTML = `<small>Tee</small><span data-zoom="${P.a}" data-role="Tee">${monoHTML(P.a)}</span><b data-zoom="${P.a}" data-role="Tee">${esc(DB.aName[P.a])}</b>`;
-  $("lkTo").innerHTML = `<small>Pin</small><span data-zoom="${P.b}" data-role="Pin">${monoHTML(P.b)}</span><b data-zoom="${P.b}" data-role="Pin">${esc(DB.aName[P.b])}</b>`;
+  const A = lkA(), B = lkB();
+  $("lkFrom").innerHTML = `<small>Tee</small><span data-zoom="${A}" data-role="Tee">${monoHTML(A)}</span><b data-zoom="${A}" data-role="Tee">${esc(DB.aName[A])}</b>`;
+  $("lkTo").innerHTML = `<small>Pin</small><span data-zoom="${B}" data-role="Pin">${monoHTML(B)}</span><b data-zoom="${B}" data-role="Pin">${esc(DB.aName[B])}</b>`;
+  $("lkSwap").classList.toggle("hidden", !lkCanSwap());
   hydratePics($("links"));
   $("lkPar").textContent = "Par " + P.par;
   const rem = lkRemaining(cur) / 2;
@@ -2075,12 +2083,13 @@ function lkRender() {
 }
 function lkScorecard() {
   const P = LK.P, st = LK.st, tot = st.strokes + st.pen, dv = tot - P.par, posted = store.get("posted:links-" + P.n, null), today = P.n === todayN();
-  const sol = P.sol.map(it => esc(it[0] === "a" ? DB.aName[it[1]] : DB.mTitle[it[1]])).join(" › ");
+  const sol = (st.flip ? P.sol.slice().reverse() : P.sol).map(it => esc(it[0] === "a" ? DB.aName[it[1]] : DB.mTitle[it[1]])).join(" › ");
   return `<div class="lk-sc"><div class="fine">Hole #${P.n} · Par ${P.par}</div><h3>${st.picked ? "Picked up" : esc(lkName(dv))}</h3>
     <div class="fine">${tot} stroke${tot === 1 ? "" : "s"}${st.pen ? ` (${st.pen} penalt${st.pen === 1 ? "y" : "ies"})` : ""}</div>
     <div class="par"><b>A par route:</b><br>${sol}</div>
     <div class="row" style="margin-top:10px"><button class="btn" id="lkShare">Copy result</button></div>
-    ${today && dbx && !posted && !st.picked ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="lkIni" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="lkPost">Post to leaderboard</button></div>` : ""}
+    ${today && dbx && !posted && !st.picked && autoIni() ? (setTimeout(() => autoPost("links-" + P.n, tot, 1, () => { if (LK && LK.P.n === P.n) lkRender(); }), 0), `<p class="fine">Posting your score as ${esc(autoIni())}…</p>`) : ""}
+    ${today && dbx && !posted && !st.picked && !autoIni() ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="lkIni" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="lkPost">Post to leaderboard</button></div>` : ""}
     <p class="fine" id="lkPostMsg">${posted ? "Posted as " + esc(posted.ini) + "." : !today ? "Archive rounds don't go on the leaderboard." : st.picked ? "Picked-up rounds don't go on the leaderboard." : ""}</p>
     ${st.fb && st.fb.length ? `<div class="fbposted">Posted to your friend boards: ${st.fb.map(x => `<b>${esc(x.name)}</b> #${x.rank} of ${x.of}`).join(" · ")}</div>` : ""}
     <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">${today ? "New hole tomorrow." : "Hole #" + P.n + " leaderboard from that day."}</p>
@@ -2137,8 +2146,8 @@ function lkPlay(idx) {
   st.path.push([need, idx]);
   if (need === "m") {
     st.strokes++;
-    if (DB.inMovie(P.b, idx) >= 0) {   // in the cup
-      st.path.push(["a", P.b]); const dv = st.strokes + st.pen - P.par;
+    if (DB.inMovie(lkB(), idx) >= 0) {   // in the cup
+      st.path.push(["a", lkB()]); const dv = st.strokes + st.pen - P.par;
       lkSave(); lkRender(); lkScene.hole(lkName(dv), () => lkFinish(false)); return;
     }
     const r = lkMovieTogo(idx), green = st.gr || r <= 1 || st.strokes + st.pen >= P.par;
@@ -2149,7 +2158,7 @@ function lkPlay(idx) {
     if (st.strokes + st.pen >= P.par + 6) setTimeout(() => lkFinish(true), 1800);
     return;
   }
-  if (idx === P.b) { lkSave(); return lkFinish(false); }
+  if (idx === lkB()) { lkSave(); return lkFinish(false); }
   lkSave(); lkRender();
 }
 // ---- input with suggestions (a tap picks; scrolling never does)
@@ -2182,12 +2191,17 @@ $("lkPath").addEventListener("click", e => {
   LK.st.path = LK.st.path.slice(0, i + 1).concat([]); // play on from that actor (strokes stay)
   lkSave(); lkRender(); lkq.focus();
 });
+$("lkSwap").onclick = () => {
+  if (!LK || !lkCanSwap()) return;
+  const st = LK.st; st.flip = !st.flip; st.path = [["a", lkA()]]; LK.toB = lkBfs(lkB(), 9);
+  lkSave(); lkRender(); toast(`Starting from ${DB.aName[lkA()]}`);
+};
 $("lkPick").onclick = () => { if (!LK || LK.st.done) return; if ($("lkPick").dataset.armed) { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; return lkFinish(true); } $("lkPick").dataset.armed = "1"; $("lkPick").textContent = "Tap again to pick up (par + 4)"; setTimeout(() => { delete $("lkPick").dataset.armed; $("lkPick").textContent = "Pick up"; }, 3000); };
 $("lkBack").onclick = () => { $("lkPic").classList.add("hidden"); show("home"); refreshLinksCard(); refreshDailyCard(); };
-$("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a duffed shot: <b>one penalty stroke</b>.</li><li>Once you're on the green, every stroke that doesn't drop is a missed putt.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
+$("lkRules").onclick = () => { $("rulesCopy").innerHTML = `<p><b>Get from the tee actor to the pin actor in as few movies as you can.</b> They were never in a movie together.</p><ul><li>Name a movie the current actor is in, then someone else in that movie, and keep going.</li><li>Every movie you name is a <b>stroke</b>. Name a movie the pin actor is in and you're in the cup.</li><li>A wrong answer is a duffed shot: <b>one penalty stroke</b>.</li><li>Once you're on the green, every stroke that doesn't drop is a missed putt.</li><li><b>Par</b> is a route through well-known movies. Find a deep cut that gets there quicker and you card a <b>birdie</b>. One over par is a bogey.</li><li>Rather start from the other actor? Tap the swap arrows between their photos before your first shot.</li><li>Stuck? Tap an earlier actor in your path to play on from there, or pick up (par + 4).</li><li>Lowest score wins the leaderboard. Same hole for everyone, new one every day.</li></ul>`; sheet("rulesSheet", true); };
 $("lkDone").addEventListener("click", async e => {
   if (e.target.id === "lkToday") return openLinks();
-  if (e.target.id === "lkShare") { const P = LK.P, st = LK.st, tot = st.strokes + st.pen; const ok = await copyPlain(`Marquee Daily Links #${P.n}\n${DB.aName[P.a]} to ${DB.aName[P.b]}\n${st.picked ? "Picked up" : lkName(tot - P.par)}: ${tot} stroke${tot === 1 ? "" : "s"} (par ${P.par})\n${location.origin}`); toast(ok ? "Result copied" : "Couldn't copy"); }
+  if (e.target.id === "lkShare") { const P = LK.P, st = LK.st, tot = st.strokes + st.pen; const ok = await copyPlain(`Marquee Daily Links #${P.n}\n${DB.aName[lkA()]} to ${DB.aName[lkB()]}\n${st.picked ? "Picked up" : lkName(tot - P.par)}: ${tot} stroke${tot === 1 ? "" : "s"} (par ${P.par})\n${location.origin}`); toast(ok ? "Result copied" : "Couldn't copy"); }
   if (e.target.id === "lkPost") {
     const ini = ($("lkIni").value || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); if (!ini) return toast("Add your initials");
     store.set("initials", ini); const tot = LK.st.strokes + LK.st.pen;
@@ -3319,6 +3333,28 @@ function shareText(s) {
   const score = Marquee.dailyScore(s);
   return `Marquee Daily #${s.daily.n}\n${seedLabel(s.daily.seed)}\n${sq} ${score} pts${s.daily.v === 2 ? ` (${s.dp.length}/${Marquee.DAILY_TURNS} turns)` : ""}\n${Marquee.ERAS[Marquee.eraFor(score)].name}`;
 }
+// Initials for the leaderboard: the ones you used before, else from your account or name (Hudson Gage -> HG, hudson -> HUD).
+function autoIni() {
+  const s = store.get("initials", ""); if (s) return s;
+  const a = acct(), n = String((a && a.name) || myName() || "").trim(); if (!n) return "";
+  const parts = n.split(/[\s_.-]+/).filter(Boolean);
+  return (parts.length > 1 ? parts.map(p => p[0]).join("") : parts[0].slice(0, 3)).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+}
+const POSTING = {};
+async function autoPost(lv, score, won, after) {
+  const ini = autoIni(); if (!dbx || !ini || score <= 0 || store.get("posted:" + lv, null) || POSTING[lv]) return false;
+  POSTING[lv] = 1;
+  try { const ref = await dbx.collection("scores").add({ lv, ini, score, at: Date.now(), won: won ? 1 : 0 }); store.set("initials", ini); store.set("posted:" + lv, { id: ref && ref.id, ini }); toast(`Posted to the leaderboard as ${ini}`); }
+  catch (e) { toast("Couldn't post your score. Tap Post to try again."); }
+  delete POSTING[lv]; if (after) after(); return true;
+}
+function postDailyNow(s) {
+  autoPost("daily-" + s.daily.n, Marquee.dailyScore(s), 1, () => {
+    if (G.s !== s || !$("scoreCard")) return;
+    if (G.final && G.final.daily) G.final.posted = store.get("posted:daily-" + s.daily.n, null);
+    $("scoreCard").outerHTML = dailyResultHTML(s); loadBoard("daily-" + s.daily.n, $("lbGame"), null);
+  });
+}
 function dailyResultHTML(s) {
   const score = Marquee.dailyScore(s), era = Marquee.ERAS[Marquee.eraFor(score)];
   let best = null; for (const d of s.dp) if (!best || d.p > best.p) best = d;
@@ -3331,7 +3367,8 @@ function dailyResultHTML(s) {
     <div class="squares" style="margin:8px 0">${s.dp.map(d => `<i class="sqt" style="background:${TIER_COLORS[d.t]}"></i>`).join("")}${'<i class="sqt empty"></i>'.repeat(Math.max(0, Marquee.DAILY_TURNS - s.dp.length))}</div>
     ${best && bi != null ? `<div class="fine">Rarest pick: <b>${esc(DB.label(best.k[0], bi))}</b> ${tierBadge(best.t, best.r != null ? best.r : best.p)}</div>` : ""}
     <div class="row" style="margin-top:10px"><button class="btn" id="shareDaily">Copy result</button><button class="btn" data-arch="daily">Play past days</button></div>
-    ${today && dbx && score > 0 && !posted ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
+    ${today && dbx && score > 0 && !posted && autoIni() && !store.get("noAutoPost:daily-" + s.daily.n, false) ? (setTimeout(() => postDailyNow(s), 0), `<p class="fine">Posting your score as ${esc(autoIni())}…</p>`) : ""}
+    ${today && dbx && score > 0 && !posted && !autoIni() ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
     ${typeof fbPostedHTML === "function" ? fbPostedHTML() : ""}
     <p class="fine" id="postMsg">${posted ? "Posted as " + esc(posted.ini) + "." : today ? "" : "Archive games don't count for the leaderboard."}</p>
     <ol class="lb" id="lbGame"></ol></div>`;
