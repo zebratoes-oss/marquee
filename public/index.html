@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="26a6052de2">
+<meta name="mq-build" content="80ec48fd09">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -375,6 +375,26 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .dc-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .archpill{display:inline-block;border:2px solid currentColor;border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;opacity:.9;cursor:pointer}
 .lk-arch{color:#d8ffb8}
+.t-green{background:#11845b;box-shadow:0 6px 0 #0a5a3d}.t-green:active{box-shadow:0 2px 0 #0a5a3d}
+.tilebtn.wide{grid-column:1/-1;min-height:0;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+.tilebtn.wide b{display:block}
+#lobby .gb-wrap{padding:10px 14px 28px}
+.ghead{border-radius:20px;padding:16px;background:linear-gradient(135deg,#11845b,#0a5a3d);color:#fff;margin-bottom:12px}
+.ghead h2{font:400 40px/1 "Bebas Neue",sans-serif;margin:4px 0}.ghead p{margin:0;opacity:.92;font-size:14px}
+.gkick{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.gseats{display:grid;gap:8px;margin:12px 0}
+.gseat{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-height:56px}
+.gseat .avt,.gseat .mono{flex:none}.gseat .gtxt{flex:1;min-width:0}
+.gseat b{display:block}.gseat small{display:block;color:var(--muted);font-size:12px}
+.gseat.open{border-style:dashed;background:transparent;color:var(--muted)}.gseat.open b{font-weight:600}
+.gnum{font:400 22px/1 "Bebas Neue",sans-serif;min-width:1.2em;color:var(--muted)}
+.gtag{font-size:11px;font-weight:700;border-radius:99px;padding:3px 8px;background:#e6f6ee;color:#0a5a3d}
+.gset{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+.gset .seg button:disabled{opacity:.55}
+.gbig{width:100%;margin-top:12px;min-height:52px;font-size:17px}
+.grp-pick{width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;margin-bottom:6px;font:inherit;color:inherit;cursor:pointer}
+.grp-pick .gchk{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex:none}
+.grp-pick[aria-pressed=true]{border-color:#11845b}.grp-pick[aria-pressed=true] .gchk{background:#11845b;border-color:#11845b}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -555,7 +575,8 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
       <div class="menu-h" style="display:flex;justify-content:space-between;align-items:end">Play friends<button class="link" id="friendsLink" style="min-height:0;padding:0 2px;font:600 14px Inter,sans-serif;letter-spacing:0">Friends</button></div>
       <div class="tiles2">
         <button class="tilebtn t-blue" data-mode="link"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="M5 14l-2 2 2 2 2-2"/></svg></span><b>1v1</b><span>Challenge a friend by link. Get pinged on your turn.</span></button>
-        <button class="tilebtn t-gold" data-mode="live" id="liveBtn"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7-3.7"/></svg></span><b>Party</b><span id="liveSub">3 to 6 players, live, with a room code.</span></button>
+        <button class="tilebtn t-gold" data-mode="live" id="liveBtn"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7-3.7"/></svg></span><b>Party</b><span id="liveSub">3 to 6 players, live, everyone at once with a room code.</span></button>
+        <button class="tilebtn t-green wide" data-mode="group"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-3.5-3"/></svg></span><span><b>Group</b><span>3 to 6 players over text. Drop the link in your group chat and take your turn whenever you get a sec.</span></span></button>
       </div>
       <div class="menu-h">Solo</div>
       <div class="tiles2">
@@ -644,6 +665,16 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
     <div class="lk-pic-txt"><small id="lkPicRole"></small><b id="lkPicName"></b><p id="lkPicKnown"></p></div>
   </div>
 </div>
+<main id="lobby" class="hidden">
+  <div class="top"><button class="link" id="gbBack" aria-label="Back to home">&larr; Home</button><div class="ttl">Group game</div><span style="width:60px"></span></div>
+  <div class="gb-wrap" id="gbWrap"></div>
+</main>
+<div class="sheet hidden" id="grpInvSheet"><div><div class="wrap">
+  <h2 style="font-size:38px">Invite friends</h2>
+  <p class="fine">They get the game in their app and a ping to grab a seat.</p>
+  <div id="grpInvList"></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="grpInvGo">Send invites</button></div>
+</div></div></div>
 <main id="connect" class="hidden">
   <div class="top"><button class="link" id="cxBack" aria-label="Back to home">&larr; Home</button><div class="ttl" id="cxTtl">Connect</div><button class="link" id="cxLevelBtn">Level</button></div>
   <div class="cx-wrap" id="cxWrap"></div>
@@ -863,7 +894,7 @@ let DB = null, META = null, DAILY = null;
 const G = { mode: null, s: null, sel: 0, hits: [], timerEnd: 0, botTimer: 0, live: null, lastTn: null };
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); }
-function show(id) { for (const s of ["home", "game", "links", "connect"]) $(s).classList.toggle("hidden", s !== id); }
+function show(id) { for (const s of ["home", "game", "links", "connect", "lobby"]) $(s).classList.toggle("hidden", s !== id); }
 function sheet(id, on) { $(id).classList.toggle("hidden", !on); }
 document.addEventListener("click", e => { const c = e.target.closest("[data-close]"); if (c) c.closest(".sheet").classList.add("hidden"); });
 for (const sh of document.querySelectorAll(".sheet")) sh.addEventListener("click", e => { if (e.target === sh) sh.classList.add("hidden"); });
@@ -1109,7 +1140,7 @@ $("startBtn").onclick = () => {
   sheet("setup", false);
   startGame(setupMode === "rally" ? "bot" : setupMode, s);
 };
-document.querySelectorAll(".menu [data-mode]").forEach(b => b.onclick = () => b.dataset.mode === "live" ? openLive() : b.dataset.mode === "daily" ? openDaily() : b.dataset.mode === "link" ? startQuickLink() : openSetup(b.dataset.mode));
+document.querySelectorAll(".menu [data-mode]").forEach(b => b.onclick = () => b.dataset.mode === "live" ? openLive() : b.dataset.mode === "daily" ? openDaily() : b.dataset.mode === "link" ? startQuickLink() : b.dataset.mode === "group" ? openGroup() : openSetup(b.dataset.mode));
 
 /* ---------------- game flow */
 function startGame(mode, s) {
@@ -1180,11 +1211,11 @@ function saveGameRow(s, code) {
 }
 function renderMyGames() {
   const merged = Object.assign({}, store.get("games", {}));
-  if (G.meData && G.meData.games) for (const g of G.meData.games) if (!merged[g.gid] || merged[g.gid].at < g.at) merged[g.gid] = { code: "g-" + g.gid, p: g.p, tn: g.tn, st: g.st, win: g.win, me: g.me, at: g.at };
+  if (G.meData && G.meData.games) for (const g of G.meData.games) if (!merged[g.gid] || merged[g.gid].at < g.at || (merged[g.gid].lobby && !g.lobby)) merged[g.gid] = { code: "g-" + g.gid, p: g.p, tn: g.tn, st: g.st, win: g.win, me: g.me, at: g.at, lobby: g.lobby, max: g.max };
   const hid = store.get("hidden", {}), isHid = (gid, g) => hid[gid] && g.at <= hid[gid];
   for (const k of Object.keys(hid)) if (!merged[k] || !isHid(k, merged[k])) delete hid[k];   // they moved: it comes back
   store.set("hidden", hid);
-  const rank = g => g.st === "over" ? 2 : g.me === g.tn ? 0 : 1;
+  const rank = g => g.lobby ? 1 : g.st === "over" ? 2 : g.me === g.tn ? 0 : 1;
   const all = Object.entries(merged).sort((a, b) => rank(a[1]) - rank(b[1]) || b[1].at - a[1].at);
   const nHid = all.filter(([k, g]) => isHid(k, g)).length;
   const rows = all.filter(([k, g]) => G.showHidden || !isHid(k, g)).slice(0, 10);
@@ -1193,7 +1224,7 @@ function renderMyGames() {
   if (tile) { let bd = tile.querySelector(".tbadge"); if (!bd && yourTurn) { bd = document.createElement("span"); bd.className = "tbadge"; tile.appendChild(bd); } if (bd) { bd.textContent = yourTurn; bd.classList.toggle("hidden", !yourTurn); bd.title = yourTurn + " waiting on you"; } }
   $("myGamesList").innerHTML = rows.map(([gid, g]) => {
     const others = g.p.filter((_, i) => i !== g.me).join(", ") || g.p.join(", "), h = isHid(gid, g);
-    const chip = g.st === "over" ? (g.me == null ? `<span class="chip wait">Final</span>` : g.win === g.me ? `<span class="chip won">You won</span>` : `<span class="chip lost">You lost</span>`)
+    const chip = g.lobby ? `<span class="chip wait">Lobby ${g.p.length}/${g.max || 6}</span>` : g.st === "over" ? (g.me == null ? `<span class="chip wait">Final</span>` : g.win === g.me ? `<span class="chip won">You won</span>` : `<span class="chip lost">You lost</span>`)
       : g.me === g.tn ? `<span class="chip turn">Your turn</span>` : `<span class="chip wait">Their turn</span>`;
     const ago = Date.now() - g.at, t = ago < 36e5 ? Math.max(1, Math.round(ago / 6e4)) + "m ago" : ago < 864e5 ? Math.round(ago / 36e5) + "h ago" : new Date(g.at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     return `<div class="gamerow${rank(g) === 0 ? " mine" : ""}${h ? " dim" : ""}" role="button" tabindex="0" data-code="${esc(g.code)}"><span class="gav">${esc((others[0] || "?").toUpperCase())}</span><span><b>vs ${esc(others)}</b><small>${t}${h ? " · hidden" : ""}</small></span><span class="gend">${chip}<button class="ghide" data-hide="${esc(gid)}" data-at="${g.at}" aria-label="${h ? "Unhide" : "Hide"} this game">${h ? "Unhide" : "Hide"}</button></span></div>`;
@@ -1257,7 +1288,7 @@ function vsHTML(s) {
 function render() {
   const s = G.s; if (!s) return;
   if (s.p) s.p = s.p.map(n => typeof n === "string" ? n.replace(/^[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\s]+/u, "") || n : n);
-  const modeLabel = s.daily ? "Daily #" + s.daily.n : s.rally ? "Rally" : { link: "1v1", bot: "vs Bots", local: "Pass & play", live: "Party " + (G.live ? G.live.code : "") }[G.mode];
+  const modeLabel = s.daily ? "Daily #" + s.daily.n : s.rally ? "Rally" : { link: s.p.length > 2 ? "Group" : "1v1", bot: "vs Bots", local: "Pass & play", live: "Party " + (G.live ? G.live.code : "") }[G.mode];
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.85">${botAvatar("rally", 26)} Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
@@ -1579,7 +1610,7 @@ async function route() {
   try {
     let s;
     G.gusers = null; G.series = null; G.rated = null;
-    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = j.series || null; G.rated = j.rated || null; G.nudge = j.nudge || null; }
+    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); if (j.state && j.state.lobby) return showLobby(h.slice(2), j); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = j.series || null; G.rated = j.rated || null; G.nudge = j.nudge || null; }
     else { s = h.startsWith("2-") ? unpackLink(h) : await Marquee.decode(h); G.gv = 0; }
     if (s.ch.some(it => Marquee.itemIdx(DB, it) == null)) throw new Error("unknown title");
     G.awaitingSend = false; G.me = null;
@@ -2342,6 +2373,122 @@ function refreshCxCard() {
   const won = S ? S.easy.won + S.medium.won + S.hard.won : 0;
   $("cxSub").textContent = st && !st.done && DB ? `Game in progress (${CX_LEVELS[st.level].name}). Tap to keep going.` : won ? `${won} solved so far. Easy, medium or hard. Just for fun, no rating.` : "Pick easy, medium or hard, then link two actors through their movies. Just for fun, no rating.";
 }
+/* ---------------- Group: 3 to 6 players over text. A lobby people join by link (or a friend invite), then a normal turn-based game. */
+let GRP = null;   // { gid, s (lobby state), v, users, invited, me }
+const GRP_MIN = 3;
+async function grpApi(path, body) {
+  const r = await fetch("/api/game/" + path, body ? { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify(body) } : { cache: "no-store", headers: authH() });
+  const j = await r.json().catch(() => ({})); if (!r.ok && r.status !== 409) throw new Error(j.error || "Something went wrong"); return Object.assign(j, { _status: r.status });
+}
+function grpRow(gid, s, me) {   // keep the lobby in My games on this phone
+  const all = store.get("games", {}); all[gid] = { code: "g-" + gid, p: s.p, lobby: 1, max: s.max || 6, me, at: Date.now() }; store.set("games", all);
+}
+async function openGroup() {
+  if (!DB) return;
+  const me = myName();
+  if (!me) return askName("What's your name?", "Everyone in the group sees this. You only set it once.", v => { if (!v) store.set("myName", "Player 1"); openGroup(); });
+  const gid = newGid(), s = { lobby: 1, gid, p: [me], ch: [], max: 6, lv: store.get("grpLives", 3), tm: store.get("grpClock", 0), created: Date.now() };
+  try {
+    const j = await grpApi(gid, { state: s, baseV: 0, seat: 0, ep: pushEp() || null });
+    setLinkMe(s, 0); grpRow(gid, s, 0);
+    showLobby(gid, { state: s, v: j.v, users: j.users || {}, invited: [] });
+    history.replaceState(null, "", "#g-" + gid);
+  } catch (e) { toast("Couldn't start a group game right now."); }
+}
+function showLobby(gid, j) {
+  let me = linkMe(j.state); const a = acct();
+  if (me == null && a && j.users) for (const [seat, x] of Object.entries(j.users)) if (x.u === a.u) { me = +seat; setLinkMe(j.state, me); }
+  GRP = { gid, s: j.state, v: j.v, users: j.users || {}, invited: j.invited || [], me };
+  if (me != null) grpRow(gid, j.state, me);
+  G.mode = null; show("lobby"); scrollTo(0, 0); renderLobby();
+}
+function renderLobby() {
+  const g = GRP, s = g.s, host = g.me === 0, n = s.p.length, max = s.max || 6, full = n >= max;
+  const seat = i => {
+    if (i >= n) return `<div class="gseat open"><span class="gnum">${i + 1}</span><span class="gtxt"><b>Open seat</b><small>Anyone with the link can take it</small></span></div>`;
+    const u = g.users[i], tags = [i === 0 ? "Host" : "", i === g.me ? "You" : ""].filter(Boolean);
+    return `<div class="gseat"><span class="gnum">${i + 1}</span>${u ? avatarHTML({ name: u.name, av: u.av, u: u.u }, 36) : monoNameHTML(s.p[i])}<span class="gtxt"><b>${esc(s.p[i])}</b><small>${u ? ratingTxt(u.r, u.rn) : "Guest"}</small></span>${tags.map(t => `<span class="gtag">${t}</span>`).join("")}</div>`;
+  };
+  const lives = s.lv || 3, segLv = [1, 2, 3, 4, 5].map(v => `<button data-glv="${v}" aria-pressed="${v === lives}"${host ? "" : " disabled"}>${v}</button>`).join("");
+  const segTm = [[0, "Untimed"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, t]) => `<button data-gtm="${v}" aria-pressed="${v === (s.tm || 0)}"${host ? "" : " disabled"}>${t}</button>`).join("");
+  const invited = g.invited.filter(u => !Object.values(g.users).some(x => x.u === u));
+  $("gbWrap").innerHTML = `
+    <div class="ghead"><div class="gkick">Group game · over text</div><h2>${n} of ${max} seats</h2>
+      <p>${g.me == null ? `${esc(s.p[0])} is putting a game together. Grab a seat, then play your turns whenever you get a sec. You'll get a ping when you're up.` : host ? "Drop the link in your group chat. Everyone who taps it grabs a seat. Start once you've got at least 3." : `You're in, seat ${g.me + 1}. Waiting for ${esc(s.p[0])} to start. You'll get a ping when it's your move.`}</p></div>
+    ${g.me == null ? (full ? `<p class="fine" style="text-align:center">This game is full.</p>` : `<button class="btn primary gbig" id="gJoin">Join this game</button>`) : ""}
+    <div class="gseats">${Array.from({ length: max }, (_, i) => seat(i)).join("")}</div>
+    ${invited.length ? `<p class="fine">Invited: ${invited.map(esc).join(", ")}. They'll show up here when they join.</p>` : ""}
+    <div class="gset"><div class="field"><label>Lives each</label><div class="seg" id="gLv">${segLv}</div><p class="fine" style="margin:6px 0 0">${lives === 1 ? "Sudden death: lose one round and you're out." : `Lose a round, take a letter. Spell <b>${Marquee.LIFE_WORDS[lives]}</b> and you're out.`} Last one standing wins.</p></div>
+      <div class="field"><label>Shot clock</label><div class="seg" id="gTm">${segTm}</div><p class="fine" style="margin:6px 0 0">${s.tm ? "Starts when you open the game on your turn, not when you get the ping." : "No clock. Take your turn whenever."}</p></div>
+      ${host ? "" : `<p class="fine" style="margin:0">Only ${esc(s.p[0])} can change these.</p>`}</div>
+    ${g.me != null ? `<div class="row" style="margin-top:12px"><button class="btn" id="gCopy">Copy invite link</button>${acct() && G.meData && (G.meData.friends || []).length ? `<button class="btn" id="gFriends">Invite friends</button>` : ""}</div>` : ""}
+    ${host ? `<button class="btn primary gbig" id="gStart"${n < GRP_MIN ? " disabled" : ""}>${n < GRP_MIN ? `Need ${GRP_MIN - n} more to start` : `Start with ${n} players`}</button><p class="fine" style="text-align:center;margin-top:6px">You go first. Turn order follows the seats.</p>` : ""}`;
+}
+function monoNameHTML(name) { const p = String(name || "?").split(/\s+/); return `<span class="mono" style="width:36px;height:36px;font-size:13px;background:hsl(${(String(name).length * 47) % 360} 45% 40%)">${esc(((p[0][0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase())}</span>`; }
+async function grpSaveLobby() {
+  const g = GRP; try {
+    const j = await grpApi(g.gid, { state: g.s, baseV: g.v, seat: 0, ep: pushEp() || null });
+    if (j._status === 409) { g.s = j.state; g.v = j.v; } else { g.v = j.v; if (j.users) g.users = j.users; }
+  } catch (e) { toast("Couldn't save that change."); }
+  renderLobby();
+}
+async function grpJoin() {
+  const nm = myName();
+  if (!nm && !acct()) return askName("What's your name?", "So the group knows who you are. You only set it once.", v => { if (!v) store.set("myName", "Player"); grpJoin(); });
+  try {
+    const j = await grpApi(GRP.gid + "/join", { name: nm, ep: pushEp() || null });
+    setLinkMe(j.state, j.seat); GRP.me = j.seat; GRP.s = j.state; GRP.v = j.v; GRP.users = j.users || {}; grpRow(GRP.gid, j.state, j.seat);
+    renderLobby(); toast("You're in. You'll get a ping when it's your move.");
+    if (!alertsOn()) setTimeout(() => toast("Turn on alerts so you know when you're up"), 2500);
+  } catch (e) { toast(e.message); grpPoll(true); }
+}
+async function grpStart() {
+  const g = GRP; if (g.me !== 0 || g.s.p.length < GRP_MIN) return;
+  const s = Marquee.newGame(g.s.p.slice(), { timer: g.s.tm || 0, lives: g.s.lv || 3 }); s.gid = g.gid;
+  try {
+    const j = await grpApi(g.gid, { state: s, baseV: g.v, seat: 0, ep: pushEp() || null });
+    if (j._status === 409) { g.s = j.state; g.v = j.v; renderLobby(); return toast("Someone just joined. Check the seats and start again."); }
+    GRP = null; G.gv = j.v; G.gusers = j.users || null; G.fromGid = null; G.series = null; G.rated = null; setLinkMe(s, 0); saveGameRow(s, "g-" + s.gid);
+    startGame("link", s); toast("You go first: name any actor or movie. Everyone gets a ping when it's their turn.");
+  } catch (e) { toast("Couldn't start the game right now."); }
+}
+async function grpPoll(force) {
+  const g = GRP; if (!g || (!force && (document.hidden || $("lobby").classList.contains("hidden")))) return;
+  try {
+    const j = await grpApi(g.gid);
+    if (!j.state) return;
+    if (!j.state.lobby) {   // it started
+      GRP = null; const s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = null; G.rated = null; G.awaitingSend = false;
+      let me = linkMe(s); G.me = me; startGame("link", s); if (me != null) { saveGameRow(s, "g-" + s.gid); claimSeat(s.gid, me); } greetLink(s); return;
+    }
+    if (j.v !== g.v || force) { g.s = j.state; g.v = j.v; g.users = j.users || {}; g.invited = j.invited || []; if (g.me != null) grpRow(g.gid, g.s, g.me); renderLobby(); }
+  } catch (e) {}
+}
+setInterval(() => grpPoll(false), 4000);
+$("gbWrap").addEventListener("click", async e => {
+  const t = e.target; if (!GRP) return;
+  if (t.id === "gJoin") return grpJoin();
+  if (t.id === "gStart") return grpStart();
+  if (t.id === "gCopy") { const txt = `Join my Marquee group game (${GRP.s.p.length}/${GRP.s.max || 6} seats so far): ${location.origin}/#g-${GRP.gid}`; if (navigator.share && (isIOS || isAndroid)) { try { await navigator.share({ text: txt }); return; } catch (err) { if (err && err.name === "AbortError") return; } } const ok = await copyPlain(txt); return toast(ok ? "Invite copied. Paste it in your group chat" : "Couldn't copy"); }
+  if (t.id === "gFriends") return grpInviteSheet();
+  const lv = t.closest("[data-glv]"); if (lv && GRP.me === 0) { GRP.s.lv = +lv.dataset.glv; store.set("grpLives", GRP.s.lv); return grpSaveLobby(); }
+  const tm = t.closest("[data-gtm]"); if (tm && GRP.me === 0) { GRP.s.tm = +tm.dataset.gtm; store.set("grpClock", GRP.s.tm); return grpSaveLobby(); }
+  const av = t.closest("[data-u]"); if (av) openProfile(av.dataset.u);
+});
+$("gbBack").onclick = () => { GRP = null; if (location.hash) history.replaceState(null, "", location.pathname); show("home"); renderMyGames(); };
+async function grpInviteSheet() {
+  sheet("grpInvSheet", true); $("grpInvList").innerHTML = '<p class="fine">Loading…</p>';
+  try {
+    const j = await frApi(""), inGame = new Set(Object.values(GRP.users).map(x => x.u)), inv = new Set(GRP.invited);
+    $("grpInvList").innerHTML = j.friends.map(f => { const off = inGame.has(f.u); return `<button class="frow grp-pick" data-pick="${esc(f.u)}" aria-pressed="false"${off ? " disabled" : ""}>${avatarHTML(f)}<span><b>${esc(f.name)}</b><small>${off ? "Already in" : inv.has(f.u) ? "Invited" : ratingTxt(f.r, f.rn)}</small></span><span class="gchk"></span></button>`; }).join("") || '<p class="fine">No friends yet.</p>';
+  } catch (e) { $("grpInvList").innerHTML = `<p class="fine">${esc(e.message)}</p>`; }
+}
+$("grpInvList").addEventListener("click", e => { const b = e.target.closest("[data-pick]"); if (b && !b.disabled) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); });
+$("grpInvGo").onclick = async () => {
+  const to = [...document.querySelectorAll('#grpInvList [aria-pressed="true"]')].map(b => b.dataset.pick); if (!to.length) return toast("Pick at least one friend");
+  try { const j = await grpApi(GRP.gid + "/invite", { to }); GRP.invited = j.invited || GRP.invited; sheet("grpInvSheet", false); renderLobby(); toast(`Invited ${to.length}. It's in their games list${j.pushed ? " and they got a ping" : ""}.`); }
+  catch (err) { toast(err.message); }
+};
 /* ---- the pixel golf hole: tee on the left, pin on the right; the ball moves as you get closer */
 const LKP = 3, LKH_ = 64, LK_GREEN = 0.84;
 /* The hole: tee on the left, cup on the right. The golfer walks up to his ball, swings for every movie you name,

@@ -111,7 +111,7 @@ export class Store extends DurableObject {
     for (const gid of (user.games || []).slice(0, 25)) {
       const g = await this.kv.get("game:" + gid); if (!g || !g.state) continue;
       const seat = Object.keys(g.users || {}).find(k => g.users[k] === u);
-      games.push({ gid, p: g.state.p, tn: g.state.tn, st: g.state.st, win: g.state.win, me: seat == null ? null : +seat, at: g.at || g.created });
+      games.push({ gid, p: g.state.p, tn: g.state.tn, st: g.state.st, win: g.state.win, lobby: g.state.lobby ? 1 : 0, max: g.state.max || 0, me: seat == null ? null : +seat, at: g.at || g.created });
     }
     return Object.assign(this.pub(user), { h2h, games, friends: user.friends || [], freqIn: user.freqIn || [], freqOut: user.freqOut || [] });
   }
@@ -148,11 +148,16 @@ export class Store extends DurableObject {
     const key = "rg:" + room + ":" + s.rid, done = await this.kv.get(key); if (done) return { rated: done };
     const accts = [];
     for (const pl of d.players || []) { const c = await this.kv.get("rclaim:" + room + ":" + pl.id); accts.push(c && c.at > (d.created || 0) - 864e5 ? c.u : null); }
+    const out = await this.rateSeats(s, accts, "party");
+    await this.kv.put(key, out || {}); return { rated: out || {} };
+  }
+  // Rate a finished 3+ player game: everyone is compared with everyone, by who lasted longer.
+  async rateSeats(s, accts, kind) {
     const lives = s.lv || 3, letters = s.p.map(() => 0), outAt = s.p.map(() => Infinity);
     (s.hs || []).forEach((h, i) => { letters[h.l]++; if (letters[h.l] >= lives && outAt[h.l] === Infinity) outAt[h.l] = i; });
     const place = i => i === s.win ? 1e9 : outAt[i] === Infinity ? 1e8 : outAt[i];   // higher is better
     const seats = s.p.map((_, i) => i).filter(i => accts[i] && accts.indexOf(accts[i]) === i);
-    if (seats.length < 2) { await this.kv.put(key, {}); return { rated: {} }; }
+    if (seats.length < 2) return null;
     const users = {}; for (const i of seats) users[i] = await this.kv.get("user:" + accts[i]);
     const deltas = {};
     for (const i of seats) {
@@ -160,8 +165,8 @@ export class Store extends DurableObject {
       for (const j of seats) if (j !== i) sum += (place(i) > place(j) ? 1 : 0) - expect(ri, users[j].rating ?? START_RATING);
       deltas[i] = Math.round(kFactor(users[i].rn || 0) / (seats.length - 1) * sum);
     }
-    const out = {}; for (const i of seats) out[accts[i]] = await this.applyRating(accts[i], deltas[i], "party", i === s.win ? 1 : 0);
-    await this.kv.put(key, out); return { rated: out };
+    const out = {}; for (const i of seats) out[accts[i]] = await this.applyRating(accts[i], deltas[i], kind, i === s.win ? 1 : 0);
+    return out;
   }
   pub(usr) {
     return { u: usr.u, name: usr.name, rating: usr.rating ?? START_RATING, rn: usr.rn || 0, peak: usr.peak || usr.rating || START_RATING,
@@ -348,11 +353,47 @@ export class Store extends DurableObject {
     return out;
   }
 
+  /* ---------- group games over text: a lobby people join by link, then a normal turn-based game */
+  async groupJoin(gid, name, ep, u) {
+    const g = await this.kv.get("game:" + gid); const s = g && g.state;
+    if (!s) throw new Error("No such game");
+    g.users = g.users || {}; g.seats = g.seats || {};
+    let seat = u ? Object.keys(g.users).find(k => g.users[k] === u) : undefined;
+    if (seat == null && ep) seat = Object.keys(g.seats).find(k => g.seats[k] === ep);
+    if (seat != null) return { seat: +seat, state: s, v: g.v, users: await this.seatUsers(g) };
+    if (!s.lobby) throw new Error("This game already started");
+    if (s.p.length >= (s.max || 6)) throw new Error("This game is full");
+    let nm = String(name || "").trim().slice(0, 16) || "Player " + (s.p.length + 1);
+    if (u) { const usr = await this.kv.get("user:" + u); if (usr) nm = usr.name; }
+    let base = nm, k = 2; while (s.p.includes(nm)) nm = (base.slice(0, 13) + " " + k++);
+    s.p.push(nm); seat = s.p.length - 1;
+    if (u) g.users[seat] = u; if (ep) g.seats[seat] = ep;
+    g.v = (g.v || 0) + 1; g.at = Date.now(); await this.kv.put("game:" + gid, g);
+    if (u) await this.addGameToUser(u, gid);
+    const host = new Set([g.seats[0]].concat(await this.userEps(g.users[0])));
+    for (const t of host) if (t && t !== ep) await this.notify(t, { title: `${nm} joined your group game`, body: `${s.p.length} of ${s.max || 6} seats filled. Start whenever you're ready.` }, "/#g-" + gid);
+    return { seat, state: s, v: g.v, users: await this.seatUsers(g) };
+  }
+  async groupInvite(gid, u, names) {
+    if (!u) throw new Error("Sign in to invite friends");
+    const g = await this.kv.get("game:" + gid); const s = g && g.state;
+    if (!s || !s.lobby) throw new Error("This game already started");
+    const me = await this.kv.get("user:" + u); const fr = new Set((me && me.friends) || []); let sent = 0;
+    g.invited = g.invited || [];
+    for (const raw of (names || []).slice(0, 6)) {
+      const f = String(raw).toLowerCase(); if (!fr.has(f) || Object.values(g.users || {}).includes(f)) continue;
+      await this.addGameToUser(f, gid); if (!g.invited.includes(f)) g.invited.push(f);
+      for (const e of await this.userEps(f)) sent += await this.notify(e, { title: `${me.name} invited you to a group game`, body: "Tap to grab a seat. Up to 6 players, play whenever you get a sec." }, "/#g-" + gid);
+    }
+    await this.kv.put("game:" + gid, g);
+    return { ok: true, pushed: sent, invited: g.invited };
+  }
+
   /* ---------- 1v1 text games */
   async gameGet(gid) {
     const g = await this.kv.get("game:" + gid); if (!g) return null;
     const users = await this.seatUsers(g);
-    return { state: g.state, v: g.v, users, rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
+    return { state: g.state, v: g.v, users, invited: g.invited || [], rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSave(gid, state, baseV, seat, ep, notice, from, u, invite) {
     const cur = await this.kv.get("game:" + gid);
@@ -363,7 +404,8 @@ export class Store extends DurableObject {
     if (!cur && from && GID_RE.test(from)) { const old = await this.kv.get("game:" + from); if (old && old.users) users = Object.assign({}, old.users); }
     const g = cur || { v: 0, seats, users, created: Date.now() };
     g.users = g.users || {};
-    const wasOver = cur && cur.state && cur.state.st === "over";
+    const wasOver = cur && cur.state && cur.state.st === "over", wasLobby = !!(cur && cur.state && cur.state.lobby);
+    if (cur && cur.state && cur.state.lobby && seat !== 0) return { conflict: true, game: cur };   // only the host changes or starts a lobby
     g.state = state; g.v = (g.v || 0) + 1; g.at = Date.now();
     if (ep && seat != null) g.seats[seat] = ep;
     if (u && seat != null && !g.users[seat] && !Object.values(g.users).includes(u)) g.users[seat] = u;
@@ -384,6 +426,13 @@ export class Store extends DurableObject {
       g.recorded = true;
       g.rated = await this.rateDuo(W, L);
     }
+    // group games (3+): rate everyone with an account, by who lasted longest
+    if (!wasOver && !g.recorded && state.st === "over" && state.p.length > 2 && state.win != null) {
+      const accts = state.p.map((_, i) => g.users[i] || null);
+      for (const [i, who] of accts.entries()) { if (!who) continue; const usr = await this.kv.get("user:" + who); if (!usr) continue; usr.played = (usr.played || 0) + 1; usr.won = (usr.won || 0) + (i === state.win ? 1 : 0); await this.kv.put("user:" + who, usr); }
+      g.recorded = true;
+      g.rated = await this.rateSeats(state, accts, "party");
+    }
     await this.kv.put("game:" + gid, g);
     for (const x of Object.values(g.users)) await this.addGameToUser(x, gid);
     // tell whoever is up now (or everyone else, if it's over)
@@ -393,6 +442,10 @@ export class Store extends DurableObject {
     for (const t of seatsToTell) { if (g.seats[t]) targets.add(g.seats[t]); for (const e of await this.userEps(g.users[t])) targets.add(e); }
     let pushed = 0;
     for (const t of targets) if (t && !mine.has(t)) pushed += await this.notify(t, notice || { title: "Marquee", body: "Your move!" }, "/#g-" + gid);
+    if (wasLobby && !state.lobby) {   // the host started it: tell everyone else it's on
+      const all = new Set(); for (const k of new Set(Object.keys(g.seats).concat(Object.keys(g.users)))) { if (+k === seat || String(state.tn) === k) continue; if (g.seats[k]) all.add(g.seats[k]); for (const e of await this.userEps(g.users[k])) all.add(e); }
+      for (const t of all) if (t && !mine.has(t) && !targets.has(t)) await this.notify(t, { title: `${state.p[0]} started the group game`, body: `${state.p.length} players. You'll get a ping when it's your move.` }, "/#g-" + gid);
+    }
     return { v: g.v, pushed, users: await this.seatUsers(g), rated: g.rated || null, series: state.p.length === 2 ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSeat(gid, seat, ep, u) {
@@ -545,6 +598,11 @@ export default {
       if (ph) { const r = await st.photo(ph[1], (url.searchParams.get("name") || "").slice(0, 80)); return new Response(JSON.stringify(r || {}), { headers: { "content-type": "application/json", "cache-control": r ? "public, max-age=86400" : "public, max-age=3600" } }); }
       const nm = /^\/api\/game\/([a-z0-9]+)\/nudge$/.exec(p);
       if (nm && req.method === "POST") { if (!GID_RE.test(nm[1])) return bad("bad game id"); const b = await body(req); return json(await st.nudge(nm[1], b.seat == null ? null : +b.seat, b.ep || null, me)); }
+      const gj = /^\/api\/game\/([a-z0-9]+)\/(join|invite)$/.exec(p);
+      if (gj && req.method === "POST") {
+        if (!GID_RE.test(gj[1])) return bad("bad game id"); const b = await body(req);
+        return json(gj[2] === "join" ? await st.groupJoin(gj[1], b.name, b.ep || null, me) : await st.groupInvite(gj[1], me, b.to));
+      }
       const gm = /^\/api\/game\/([a-z0-9]+)(\/seat)?$/.exec(p);
       if (gm) {
         const gid = gm[1]; if (!GID_RE.test(gid)) return bad("bad game id");
@@ -556,6 +614,6 @@ export default {
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
-    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you/.test(m) ? 400 : 500); }
+    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you|No such game|already started|is full|invite friends/.test(m) ? 400 : 500); }
   }
 };
