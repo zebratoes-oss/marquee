@@ -584,6 +584,11 @@ export default {
         if (b.op === "lock") return json(await st.lock(b.path, String(b.holder || ""), b.ttlMs));
         return bad("bad op");
       }
+      if (p === "/api/scores" && req.method === "GET") {   // read-only view of one leaderboard
+        const lv = (url.searchParams.get("lv") || "").slice(0, 40); if (!lv) return bad("lv required");
+        const r = await st.colQuery("scores", ["lv", lv], ["score", lv.startsWith("links-") ? "asc" : "desc"], 50);
+        return json({ lv, rows: r.docs.map(d => ({ ini: d.data.ini, score: d.data.score, at: d.data.at })) });
+      }
       if (p === "/api/col" && req.method === "POST") {
         const b = await body(req); if (b.col !== "scores") return bad("bad collection");
         if (b.op === "add") {
