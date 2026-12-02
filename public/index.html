@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="5b15d5f7ed">
+<meta name="mq-build" content="f0493e6fd3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -1182,6 +1182,8 @@ $("back").onclick = () => { clearTimeout(G.botTimer); G.mode = null; if (locatio
 $("menuBtn").onclick = () => { $("rulesCopy").innerHTML = document.querySelector("details.rules ol").outerHTML; sheet("rulesSheet", true); };
 
 /* ---------------- text-a-friend 1v1: no setup screen */
+// Account info for each seat, but only for the game it was loaded for (a new game never shows the last game's players)
+function gU(s) { const st = s || G.s; return G.gusers && st && st.gid && G.ugid === st.gid ? G.gusers : null; }
 const FRIEND = "Friend";                       // placeholder until the opponent opens the link and their name fills in
 const myName = () => (store.get("acct", null) || {}).name || store.get("myName", "") || (store.get("names", [])[0] || "").trim();
 let nameCb = null;
@@ -1309,7 +1311,7 @@ function hydratePics(root) {
 function vsHTML(s) {
   const me = G.me, order = [me, 1 - me];
   const side = i => {
-    const gu = G.gusers && G.gusers[i], nm = s.p[i] === FRIEND ? "Friend" : s.p[i];
+    const a = acct(), gu = (gU() && gU()[i]) || (i === me && a ? { u: a.u, name: a.name, av: G.meData ? G.meData.av : 0, r: G.meData ? G.meData.rating : null, rn: G.meData ? G.meData.rn : 0 } : null), nm = s.p[i] === FRIEND ? "Friend" : s.p[i];
     const cls = `vsp${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}`;
     return `<div class="${cls}"${gu ? ` data-u="${esc(gu.name)}"` : ""}>${avatarHTML(gu || { name: nm })}<div class="vsn">${esc(nm)}</div><div class="vsr">${i === me ? "You" : ""}${gu && gu.r != null ? (i === me ? " · " : "") + ratingTxt(gu.r, gu.rn) : ""}</div><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`;
   };
@@ -1323,7 +1325,7 @@ function render() {
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.85">${botAvatar("rally", 26)} Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
   else if (G.mode === "link" && s.p.length === 2 && G.me != null) $("score").innerHTML = vsHTML(s);
-  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"${G.mode === "link" && G.gusers && G.gusers[i] ? ` data-u="${esc(G.gusers[i].name)}"` : ""}><span class="nm">${G.mode === "bot" && s.bot && i === s.bot.i && !s.daily ? botAvatar(s.bot.lv, 28) : ""}${G.mode === "link" && G.gusers && G.gusers[i] ? avatarHTML(G.gusers[i]) : ""}<span class="t">${esc(name)}</span>${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}${G.mode === "link" && G.gusers && G.gusers[i] && G.gusers[i].r != null ? `<span class="rt">${ratingTxt(G.gusers[i].r, G.gusers[i].rn)}</span>` : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
+  else $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn && s.st !== "over" ? " turn" : ""}${s.l[i] >= Marquee.lives(s) ? " out" : ""}"${G.mode === "link" && gU() && gU()[i] ? ` data-u="${esc(gU()[i].name)}"` : ""}><span class="nm">${G.mode === "bot" && s.bot && i === s.bot.i && !s.daily ? botAvatar(s.bot.lv, 28) : ""}${G.mode === "link" && gU() && gU()[i] ? avatarHTML(gU()[i]) : ""}<span class="t">${esc(name)}</span>${G.mode === "link" && G.me === i ? '<em class="youtag">You</em>' : ""}${G.mode === "link" && gU() && gU()[i] && gU()[i].r != null ? `<span class="rt">${ratingTxt(gU()[i].r, gU()[i].rn)}</span>` : ""}</span><span class="cut">${[...Marquee.lifeWord(s)].map((L, k) => `<i class="${k < s.l[i] ? "on" : ""}">${L}</i>`).join("")}</span></div>`).join("");
   if (G.mode === "link" && !s.daily && !s.rally && s.st !== "over" && G.me != null) {
     const mine = myTurn();
     $("score").innerHTML += `<div class="turnline${mine ? " mine" : ""}"><span class="pdot"></span>${mine ? (s.st === "chal" ? "You've been challenged" : "Your move") : G.awaitingSend ? "Send your link" : "Waiting on " + esc(s.p[s.tn] === FRIEND ? "your friend" : s.p[s.tn])}</div>`;
@@ -1652,14 +1654,14 @@ async function route() {
   try {
     let s;
     G.gusers = null; G.series = null; G.rated = null;
-    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); if (j.state && j.state.lobby) return showLobby(h.slice(2), j); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = j.series || null; G.rated = j.rated || null; G.nudge = j.nudge || null; }
+    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); if (j.state && j.state.lobby) return showLobby(h.slice(2), j); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.ugid = (j.state && j.state.gid) || null; G.series = j.series || null; G.rated = j.rated || null; G.nudge = j.nudge || null; }
     else { s = h.startsWith("2-") ? unpackLink(h) : await Marquee.decode(h); G.gv = 0; }
     if (s.ch.some(it => Marquee.itemIdx(DB, it) == null)) throw new Error("unknown title");
     G.awaitingSend = false; G.me = null;
     if (s.gid) {
       let me = linkMe(s);
       const a = acct();
-      if (me == null && a && G.gusers) for (const [seat, x] of Object.entries(G.gusers)) if (x.u === a.u) { me = +seat; setLinkMe(s, me); }
+      if (me == null && a && gU(s)) for (const [seat, x] of Object.entries(gU(s))) if (x.u === a.u) { me = +seat; setLinkMe(s, me); }
       if (me == null && s.p.length === 2 && s.st !== "over") {               // 1v1: work out which seat this phone is
         const mine = myName(), idx = mine ? s.p.indexOf(mine) : -1;
         if (s.p[s.tn] === FRIEND || (idx === s.tn)) me = s.tn;
@@ -1744,7 +1746,7 @@ async function srvSave(s, notice) {
       body: JSON.stringify({ state: s, baseV: G.gv || 0, seat: G.me, ep: pushEp() || null, notice, from: G.fromGid || null, invite: G.invite || null }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 409 && j.state) { G.gv = j.v; G.s = j.state; G.awaitingSend = false; render(); toast("They already moved. Here's the latest."); return false; }
-    if (r.ok) { G.gv = j.v; G.fromGid = null; G.nudge = null; G.invite = null; if (j.users) G.gusers = j.users; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
+    if (r.ok) { G.gv = j.v; G.fromGid = null; G.nudge = null; G.invite = null; if (j.users) { G.gusers = j.users; G.ugid = (j.state && j.state.gid) || (G.s && G.s.gid); } if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
   } catch (e) {}
   return false;
 }
@@ -1756,7 +1758,7 @@ async function srvLoad(gid) {
 function claimSeat(gid, seat) {
   const ep = pushEp(); if (seat == null || (!ep && !acct())) return;
   fetch("/api/game/" + gid + "/seat", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ seat, ep: ep || null }) })
-    .then(r => r.json()).then(j => { if (j && j.users) { G.gusers = j.users; if (G.s && G.s.gid === gid) render(); } }).catch(() => {});
+    .then(r => r.json()).then(j => { if (j && j.users && G.s && G.s.gid === gid) { G.gusers = j.users; G.ugid = gid; render(); } }).catch(() => {});
 }
 // While you wait, check for their move every few seconds, so a game left open updates by itself.
 setInterval(async () => {
@@ -1767,7 +1769,7 @@ setInterval(async () => {
     const j = await srvLoad(s.gid);
     if (JSON.stringify(j.nudge || null) !== JSON.stringify(G.nudge || null)) { G.nudge = j.nudge || null; renderDock(); }
     if (j.v > (G.gv || 0)) {
-      G.gv = j.v; G.s = j.state; G.gusers = j.users || G.gusers; G.series = j.series || G.series; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } G.awaitingSend = false; G.lastTn = null; saveGameRow(G.s, "g-" + s.gid); render();
+      G.gv = j.v; G.s = j.state; G.gusers = j.users || gU(); G.ugid = (j.state && j.state.gid) || (G.s && G.s.gid); G.series = j.series || G.series; if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } G.awaitingSend = false; G.lastTn = null; saveGameRow(G.s, "g-" + s.gid); render();
       if (myTurn()) { toast("Your turn!"); document.title = "● Your turn — Marquee"; }
     }
   } catch (e) {} finally { G.polling = false; }
@@ -1897,7 +1899,7 @@ async function refreshLinkGame() {
     const j = await srvLoad(s.gid); if (!G.s || G.s.gid !== s.gid) return;
     G.nudge = j.nudge || null;
     if (j.v !== G.gv) {
-      G.gv = j.v; G.s = j.state; G.gusers = j.users || G.gusers; G.series = j.series || G.series; if (j.rated) G.rated = j.rated;
+      G.gv = j.v; G.s = j.state; G.gusers = j.users || gU(); G.ugid = (j.state && j.state.gid) || (G.s && G.s.gid); G.series = j.series || G.series; if (j.rated) G.rated = j.rated;
       G.awaitingSend = false; G.lastTn = null; saveGameRow(G.s, "g-" + s.gid); render();
       if (myTurn()) toast("Your turn!");
     } else renderDock();
@@ -2502,7 +2504,7 @@ async function grpStart() {
   try {
     const j = await grpApi(g.gid, { state: s, baseV: g.v, seat: 0, ep: pushEp() || null });
     if (j._status === 409) { g.s = j.state; g.v = j.v; renderLobby(); return toast("Someone just joined. Check the seats and start again."); }
-    GRP = null; G.gv = j.v; G.gusers = j.users || null; G.fromGid = null; G.series = null; G.rated = null; setLinkMe(s, 0); saveGameRow(s, "g-" + s.gid);
+    GRP = null; G.gv = j.v; G.gusers = j.users || null; G.ugid = s.gid; G.fromGid = null; G.series = null; G.rated = null; setLinkMe(s, 0); saveGameRow(s, "g-" + s.gid);
     startGame("link", s); toast("You go first: name any actor or movie. Everyone gets a ping when it's their turn.");
   } catch (e) { toast("Couldn't start the game right now."); }
 }
@@ -2512,7 +2514,7 @@ async function grpPoll(force) {
     const j = await grpApi(g.gid);
     if (!j.state) return;
     if (!j.state.lobby) {   // it started
-      GRP = null; const s = j.state; G.gv = j.v; G.gusers = j.users || null; G.series = null; G.rated = null; G.awaitingSend = false;
+      GRP = null; const s = j.state; G.gv = j.v; G.gusers = j.users || null; G.ugid = (j.state && j.state.gid) || null; G.series = null; G.rated = null; G.awaitingSend = false;
       let me = linkMe(s); G.me = me; startGame("link", s); if (me != null) { saveGameRow(s, "g-" + s.gid); claimSeat(s.gid, me); } greetLink(s); return;
     }
     if (j.v !== g.v || force) { g.s = j.state; g.v = j.v; g.users = j.users || {}; g.invited = j.invited || []; if (g.me != null) grpRow(g.gid, g.s, g.me); renderLobby(); }
@@ -2902,8 +2904,8 @@ async function maybePickFriend() {
 }
 // end of a 1v1: offer to be friends with your opponent
 function addFriendHTML(s) {
-  const a = acct(); if (!a || G.mode !== "link" || G.me == null || !G.gusers) return "";
-  const o = G.gusers[1 - G.me]; if (!o || !o.u || o.u === a.u) return "";
+  const a = acct(); if (!a || G.mode !== "link" || G.me == null || !gU()) return "";
+  const o = gU()[1 - G.me]; if (!o || !o.u || o.u === a.u) return "";
   const rel = relTo(o.u);
   if (rel === "friends") return "";
   return `<div class="addfriend"><button class="btn${rel === "none" || rel === "incoming" ? " primary" : ""}" data-addf="${esc(o.name)}"${rel === "sent" ? " disabled" : ""}>${rel === "sent" ? "Friend request sent" : rel === "incoming" ? `Accept ${esc(o.name)}'s friend request` : `Add ${esc(o.name)} as a friend`}</button></div>`;
@@ -3097,8 +3099,8 @@ function acctNudge(s) {
   return `<div class="fine" style="margin-top:6px"><button class="link" onclick="document.getElementById('acctBtn').click()">Make an account</button> to track your record against ${esc(s.p[1 - (G.me || 0)])}.</div>`;
 }
 function seriesLine(s) {
-  const sr = G.series, a = acct(); if (!sr || !sr.games || !G.gusers || s.p.length !== 2) return "";
-  const u0 = G.gusers[0] && G.gusers[0].u, u1 = G.gusers[1] && G.gusers[1].u; if (!u0 || !u1) return "";
+  const sr = G.series, a = acct(); if (!sr || !sr.games || !gU() || s.p.length !== 2) return "";
+  const u0 = gU()[0] && gU()[0].u, u1 = gU()[1] && gU()[1].u; if (!u0 || !u1) return "";
   return `<div class="series">Series: ${esc(s.p[0])} ${sr[u0] || 0} – ${sr[u1] || 0} ${esc(s.p[1])}</div>`;
 }
 paintAcct();
