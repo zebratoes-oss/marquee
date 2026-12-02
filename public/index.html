@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="e7f669a9dd">
+<meta name="mq-build" content="3784c15652">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -398,6 +398,14 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .lk-swap{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:50%;border:2px solid #7fd34e;background:#eaffdc;color:#1d4d12;cursor:pointer;box-shadow:0 3px 0 #2f7a1f;transition:transform .15s}
 .lk-swap:active{transform:translateY(2px) rotate(180deg);box-shadow:0 1px 0 #2f7a1f}
 .lk-swap.hidden{display:none}
+.stamp{position:fixed;inset:0;z-index:70;display:grid;place-items:center;pointer-events:none}
+.stamp>div{display:grid;justify-items:center;gap:8px;transform:rotate(-9deg);animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) both,stampOut .35s ease-in 1.45s forwards}
+.stamp b{font:400 clamp(72px,24vw,128px)/.9 "Bebas Neue",sans-serif;letter-spacing:.06em;color:#e8233a;padding:8px 22px 2px;border:8px solid #e8233a;border-radius:14px;background:#fff8;text-shadow:3px 3px 0 #16110f22;box-shadow:0 0 0 4px #fff8 inset}
+.stamp.fr b{font-size:clamp(48px,15vw,84px)}
+.stamp small{font:700 15px/1.2 inherit;font-family:inherit;color:#fff;background:#16110f;border-radius:99px;padding:7px 14px;max-width:84vw;text-align:center}
+@keyframes stampIn{0%{opacity:0;transform:rotate(-9deg) scale(2.6)}60%{opacity:1}100%{opacity:1;transform:rotate(-9deg) scale(1)}}
+@keyframes stampOut{to{opacity:0;transform:rotate(-9deg) scale(.9)}}
+@media (prefers-reduced-motion: reduce){.stamp>div{animation:stampOut .3s ease-in 1.4s forwards}}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -1501,6 +1509,14 @@ $("sugg").addEventListener("pointerup", e => {
 });
 function hideSugg() { $("sugg").classList.add("hidden"); G.hits = []; }
 
+// Big rubber-stamp popup for a repeat (it's a free do-over, but you should notice)
+function stampPop(word, sub, cls) {
+  document.querySelectorAll(".stamp").forEach(x => x.remove());
+  const el = document.createElement("div"); el.className = "stamp" + (cls ? " " + cls : ""); el.setAttribute("role", "alert");
+  el.innerHTML = `<div><b>${esc(word)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
+  document.body.appendChild(el); try { navigator.vibrate && navigator.vibrate([40, 40, 80]); } catch (e) {}
+  setTimeout(() => el.remove(), 1900);
+}
 function choose(idx) {
   if (!myTurn()) return;
   hideSugg(); q.value = "";
@@ -1525,8 +1541,12 @@ function choose(idx) {
     commit(r.state); return;
   }
   $("compose").classList.remove("shake"); void $("compose").offsetWidth; $("compose").classList.add("shake");
+  if (/Already/.test(r.why) || r.franchise) {   // repeats and franchise repeats are a free do-over
+    const name = DB.label(kind, idx), exact = /Already/.test(r.why) || / was already played/.test(r.why);
+    stampPop(exact ? "REPEAT" : "SAME FRANCHISE", exact ? `${name} was already played. Try another.` : r.why + " Try another.", exact ? "" : "fr");
+    return;
+  }
   toast(r.why);
-  if (/Already/.test(r.why) || r.franchise) return; // repeats and franchise repeats are a free do-over
   commit(Marquee.strike(DB, G.s));
 }
 $("chalBtn").onclick = () => { if (myTurn()) commit(Marquee.challenge(DB, G.s)); };
