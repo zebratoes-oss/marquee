@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mq-build" content="d9d6b8c6a0">
+<meta name="mq-build" content="5b15d5f7ed">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Marquee — the movie chain game</title>
 <meta name="description" content="Name an actor. Name a movie they're in. Keep the chain alive. A movie chain game to play with friends over text.">
@@ -410,6 +410,7 @@ h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-s
 .lbday button{width:40px;height:36px;border:0;border-radius:10px;background:var(--card);font-size:24px;line-height:1;color:inherit;cursor:pointer}
 .lbday button:disabled{opacity:.3;cursor:default}
 .lbday span{font-weight:700;font-size:14px;text-align:center}.lbday small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.lbcap{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left}
 .alertbar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px dashed var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:14px;padding:12px;margin:0 0 12px;color:inherit}
 .alertbar .bell{width:44px;height:44px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center}
 .alertbar b{display:block}.alertbar small{color:var(--muted)}
@@ -2130,7 +2131,8 @@ function lkScorecard() {
     ${today && dbx && !posted && !st.picked && !autoIni() ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="lkIni" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="lkPost">Post to leaderboard</button></div>` : ""}
     <p class="fine" id="lkPostMsg">${posted ? "Posted as " + esc(posted.ini) + "." : !today ? "Archive rounds don't go on the leaderboard." : st.picked ? "Picked-up rounds don't go on the leaderboard." : ""}</p>
     ${st.fb && st.fb.length ? `<div class="fbposted">Posted to your friend boards: ${st.fb.map(x => `<b>${esc(x.name)}</b> #${x.rank} of ${x.of}`).join(" · ")}</div>` : ""}
-    <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">${today ? "New hole tomorrow." : "Hole #" + P.n + " leaderboard from that day."}</p>
+    <div class="lbcap">${today ? "Today's leaderboard" : `Hole #${P.n} leaderboard · scores from ${esc(dayLabel(P.n))}`}</div>
+    <ol class="lb" id="lkBoard" style="text-align:left"></ol><p class="fine">${today ? "New hole tomorrow." : ""}</p>
     <div class="row" style="margin-top:8px"><button class="btn" data-arch="links">Play past holes</button>${today ? "" : `<button class="btn" id="lkToday">Today's hole</button>`}</div></div>`;
 }
 // their three biggest leading roles
@@ -3408,7 +3410,8 @@ function dailyResultHTML(s) {
     ${today && dbx && score > 0 && !posted && autoIni() && !store.get("noAutoPost:daily-" + s.daily.n, false) ? (setTimeout(() => postDailyNow(s), 0), `<p class="fine">Posting your score as ${esc(autoIni())}…</p>`) : ""}
     ${today && dbx && score > 0 && !posted && !autoIni() ? `<div class="row" style="margin-top:10px"><input class="inp ini" id="iniInp" maxlength="3" placeholder="AAA" autocapitalize="characters" aria-label="Your initials" value="${esc(store.get("initials", ""))}"><button class="btn primary" id="postScore">Post today's score</button></div>` : ""}
     ${typeof fbPostedHTML === "function" ? fbPostedHTML() : ""}
-    <p class="fine" id="postMsg">${posted ? "Posted as " + esc(posted.ini) + "." : today ? "" : "Archive games don't count for the leaderboard."}</p>
+    <p class="fine" id="postMsg">${posted ? "Posted as " + esc(posted.ini) + "." : today ? "" : `Archive replays don't go on the leaderboard. Your ${score} here is just for you.`}</p>
+    <div class="lbcap">${today ? "Today's leaderboard" : `Daily #${s.daily.n} leaderboard · scores from ${esc(dayLabel(s.daily.n))}`}</div>
     <ol class="lb" id="lbGame"></ol></div>`;
 }
 function refreshDailyCard() {
