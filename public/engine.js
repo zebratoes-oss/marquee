@@ -13,8 +13,11 @@
   const MAX_STRIKES = 3;
 
   /* ------------------------------------------------------------ data */
-  function norm(s) {
-    s = s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ");
+  // Apostrophes, periods and hyphens are dropped, so "J.R. Smith" is "jr smith" and "Jae'Sean" is "jaesean".
+  // With split = true they become spaces instead ("j r smith"); names are indexed both ways so either spelling finds them.
+  function norm(s, split) {
+    s = s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ");
+    if (!split) s = s.replace(/['\u2018\u2019`.\-\u2010-\u2013]+/g, "");
     s = s.replace(/[^a-z0-9 ]+/g, " ").trim().replace(/^(the|a|an) /, "");
     return s.replace(/\s+/g, " ").trim();
   }
@@ -63,8 +66,9 @@
     function ensureSearch() {
       if (mNorm) return;
       mNorm = new Array(nM); aNorm = new Array(nA);
-      for (let i = 0; i < nM; i++) mNorm[i] = " " + [mTitle[i], ...mAkas[i]].map(norm).join(" | ") + " ";
-      for (let a = 0; a < nA; a++) aNorm[a] = " " + norm(aName[a]) + " ";
+      const both = t => { const a = norm(t), b = norm(t, true); return a === b ? a : a + " | " + b; };
+      for (let i = 0; i < nM; i++) mNorm[i] = " " + [mTitle[i], ...mAkas[i]].map(both).join(" | ") + " ";
+      for (let a = 0; a < nA; a++) aNorm[a] = " " + both(aName[a]) + " ";
     }
 
     const db = {
