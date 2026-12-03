@@ -202,6 +202,7 @@
     const g = { v: 1, p: names.slice(), l: names.map(() => 0), tn: op, st: "play", ch: [], cb: [], op, rd: 1,
       cg: null, sk: 0, lr: null, hs: [], win: null, mv: names.map(() => 0), fu: {}, rally: !!opts.rally, stumps: 0, ru: [], bot: opts.bot || null, tm: opts.timer || 0,
       sm: ["a", "m", "r"].includes(opts.start) ? opts.start : "a" };
+    if (opts.zen) g.zen = 1;
     if (opts.lives && opts.lives !== MAX_LETTERS) g.lv = Math.max(1, Math.min(5, opts.lives | 0));
     g.rid = Math.random().toString(36).slice(2, 10).padEnd(8, "0");   // game id for ratings
     g.k0 = rollK0(g);
@@ -258,6 +259,14 @@
   }
 
   function endRound(db, s, loser, why, extra) {
+    if (s.zen) {
+      // Zen: nobody takes a letter; the round is noted and the next chain begins
+      const n = s.ch.length;
+      s.hs.push({ l: loser, why, n });
+      s.lr = Object.assign({ loser, why, ch: s.ch.slice(), cb: s.cb.slice(), rd: s.rd, fu: Object.assign({}, s.fu || {}) }, extra || {});
+      s.ch = []; s.cb = []; s.cg = null; s.sk = 0; s.fu = {}; s.rd++; s.st = "play"; s.k0 = rollK0(s); s.op = loser; s.tn = loser;
+      return s;
+    }
     const n = s.ch.length;
     const lr = Object.assign({ loser, why, ch: s.ch.slice(), cb: s.cb.slice(), rd: s.rd, fu: Object.assign({}, s.fu || {}), ru: s.ru ? s.ru.slice() : undefined }, extra || {});
     if (s.rally) {
@@ -624,8 +633,17 @@
               tag: "The best there is. Owns every Criterion box set and remembers every credit.", knows: "Everything, down to the last name in the cast of films you've never heard of. Plays to trap you." },
     rally:  { rating: 1200, depth: 3.6, recall: 0.88, trap: 0.1, smart: 0, bluff: 0, err: 0, spec: [] },
   };
+  // ZEN_MARK Zen Garden partner: easy, never challenges, never traps, hands you the friendliest link it knows.
+  const ZEN = { id: "zen", name: "Sensei Ren", rating: 600, tag: "Keeper of the garden.", knows: "The well-known ones. Plays gently.", hidden: true,
+    tiers: [{ when: any, votes: 300000, pos: 4 }], depth: 0.95, recall: 0.72, trap: 0, smart: 0, bluff: 0, err: 0.08, spec: [],
+    lines: { hi: ["Welcome to the garden. No clock here. Take all the time you need.", "Breathe in. Let a name come to you.", "Sit with me a while. We'll build something slow."],
+      play: ["A gentle step. Your turn.", "Like water over stones.", "Mm. Peaceful.", "The path goes on.", "No rush at all.", "One stone, then the next."],
+      stuck: ["The path ends here for me. Begin a new one.", "I can't see the next stone. A fresh chain, then.", "The mist is thick. You choose where we go."],
+      rest: ["Every chain returns to stillness. Begin again.", "No letters in the garden. Just another round.", "Let it go. A new path opens."],
+      undo: ["No mistakes in the garden. Only new paths.", "Let's rake that back over.", "Gently. Try again.", "The sand forgives."],
+      chal: [""], win: ["A lovely game."], lose: ["A lovely game."] } };
   for (const p of PERSONAS.concat([RALLY])) Object.assign(p, SKILL[p.id] || {});
-  const PERSONA = Object.fromEntries(PERSONAS.concat([RALLY]).map(p => [p.id, p]));
+  const PERSONA = Object.fromEntries(PERSONAS.concat([RALLY, ZEN]).map(p => [p.id, p]));
   const LEGACY = { easy: "diane", medium: "tyler", hard: "brad" };
   const persona = id => PERSONA[id] || PERSONAS.find(p => p.id === id) || PERSONA[LEGACY[id]] || PERSONAS[2];
   let kcache = new WeakMap();
@@ -725,7 +743,7 @@
       const easy = nxt.filter(y => kind === "m" ? db.mVotes[x] >= bar && db.inMovie(y, x) < 5 : db.mVotes[y] >= bar && db.inMovie(x, y) < 5).length;
       return [easy + rnd() * 1.5, x];
     });
-    if (s.daily) {
+    if (s.daily || s.zen) {
       // Daily: always hand the player the most playable link, so they decide how rare to go. Easy = a big movie
       // with this actor near the top of the billing (the same obscurity scale the bots use).
       const sc = ranked.slice(0, 60).map(x => {

@@ -561,6 +561,50 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+
+<style id="zenCss">
+/* ZEN_MARK Zen Garden */
+.zencard{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;margin:10px 0 0;padding:14px;border-radius:18px;cursor:pointer;
+  border:1px solid #cfc2a0;color:#2f3a33;font-family:inherit;background:repeating-radial-gradient(circle at 92% 120%,#efe7d3 0 9px,#e3d8bd 9px 10px)}
+.zencard b{display:block;font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;color:#3f5a3c}.zencard span span{font-size:14px;color:#5d655a;line-height:1.35}
+.zencard .zen-ic{width:52px;height:52px}.zencard .chev{font-size:26px;color:#6f8c63}
+body.zen{color-scheme:light;--bg:#ece4d0;--ink:#2f3a33;--muted:#6b7363;--card:#fbf8f0;--line:#d8ccad;--crimson:#5b7553;--crimson2:#3f5a3c;
+  background:repeating-radial-gradient(circle at 88% 104%,#ece4d0 0 15px,#ddd1b4 15px 16.5px) fixed,#ece4d0}
+body.zen #game{background:transparent}
+body.zen #game .top{background:#2f3a33;color:#f3ecda;border-bottom:3px solid #c8553d}
+body.zen #game .top .link{color:#f3ecda}
+body.zen #gttl,body.zen #gttl small{color:#f3ecda !important;font-family:"Bebas Neue",sans-serif;letter-spacing:.06em}
+body.zen #game .score,body.zen #game .board{background:transparent !important;box-shadow:none !important;border:0 !important}
+body.zen #score .prow{background:#fbf8f0 !important;color:#2f3a33 !important;border:1px solid #d8ccad !important;border-radius:14px !important;box-shadow:0 2px 0 #d8ccad !important}
+body.zen #score .prow.turn{border-color:#6f8c63 !important;box-shadow:0 0 0 2px #6f8c6366 !important}
+body.zen #score .prow .nm{color:#2f3a33 !important;font-family:"Bebas Neue",sans-serif !important}
+body.zen #score .zw{font:400 22px/1 "Bebas Neue",sans-serif;color:#5b7553;letter-spacing:.04em}
+body.zen .stub{background:#fbf8f0 !important;border-color:#d8ccad !important;color:#2f3a33 !important}
+body.zen .stub b,body.zen .stub .t{color:#2f3a33 !important}
+body.zen .chain::before{background:#c9bb98 !important}
+body.zen #game .dock{background:#f6f0e1 !important;border-top:1px solid #d8ccad !important;color:#2f3a33 !important;box-shadow:0 -6px 20px #0000000d !important}
+body.zen #prompt,body.zen #prompt b,body.zen #prompt .who{color:#2f3a33 !important}
+body.zen #prompt .who{color:#5b7553 !important}
+body.zen #game .inp{background:#fffdf7 !important;border-color:#cfc2a0 !important;color:#2f3a33 !important}
+body.zen #game .btn{background:#fffdf7 !important;border-color:#cfc2a0 !important;color:#2f3a33 !important}
+body.zen #game .btn.primary{background:#5b7553 !important;border-color:#5b7553 !important;color:#fff !important}
+body.zen #game .btn.danger{color:#a2553f !important}
+body.zen #undoBtn{color:#3f5a3c !important;font-weight:700}
+body.zen #undoBtn:disabled{opacity:.45}
+body.zen .note,body.zen .quip{background:#fbf8f0 !important;border-color:#d8ccad !important;color:#2f3a33 !important}
+body.zen .quip p{font-style:italic;color:#3f5a3c !important}
+body.zen .note h3{color:#3f5a3c !important}
+body.zen .chips span{background:#efe7d3 !important;color:#2f3a33 !important}
+#zenSky{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;display:none}
+body.zen #zenSky{display:block}
+#zenSky i{position:absolute;top:-20px;width:11px;height:9px;border-radius:9px 1px 9px 1px;background:#f2b6c1;opacity:.85;animation:zfall linear infinite}
+#zenSky i:nth-child(1){left:8%;animation-duration:13s;animation-delay:-2s}#zenSky i:nth-child(2){left:22%;animation-duration:17s;animation-delay:-9s;background:#f6cdd4}
+#zenSky i:nth-child(3){left:37%;animation-duration:15s;animation-delay:-5s}#zenSky i:nth-child(4){left:55%;animation-duration:19s;animation-delay:-12s;background:#f6cdd4}
+#zenSky i:nth-child(5){left:68%;animation-duration:14s;animation-delay:-1s}#zenSky i:nth-child(6){left:81%;animation-duration:18s;animation-delay:-7s}
+#zenSky i:nth-child(7){left:93%;animation-duration:16s;animation-delay:-14s;background:#f6cdd4}
+@keyframes zfall{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(24px,25vh) rotate(90deg)}50%{transform:translate(-10px,50vh) rotate(180deg)}75%{transform:translate(30px,75vh) rotate(270deg)}100%{transform:translate(0,105vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#zenSky{display:none !important}}
+</style>
 </head>
 <body>
 <div id="loading"><div><h1 class="title" style="font-size:64px">MARQUEE</h1><div class="bar"><i id="lbar"></i></div><div id="lmsg" class="fine" style="color:#ffd9de">Loading the IMDb cast list…</div></div></div>
@@ -599,6 +643,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <button class="tilebtn t-red" data-mode="bot"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg></span><b>Play the Bots</b><span>19 bots, from Tiny Tilly to Criterion Claire. Counts toward your rating.</span></button>
         <button class="tilebtn t-purple" data-mode="rally"><span class="ti"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><b>Rally</b><span>One life, 30-second clock. Climb the leaderboard.</span></button>
       </div>
+      <button class="zencard" id="zenCard"><span class="zen-ic"><svg viewBox="0 0 48 48" width="100%" height="100%"><circle cx="24" cy="24" r="23" fill="#ece3cc"/><path d="M6 34c6-3 12-3 18 0s12 3 18 0M8 39c5-2 11-2 16 0s11 2 16 0" fill="none" stroke="#d3c6a6" stroke-width="1.6" stroke-linecap="round"/><path d="M14 36h20l-2 5H16z" fill="#6b4f3a"/><path d="M24 36c0-5-1-8-5-11M23 30c2-3 5-4 8-5" fill="none" stroke="#5a3f2c" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="21" r="6" fill="#5b7553"/><circle cx="24" cy="16" r="7" fill="#6f8c63"/><circle cx="32" cy="22" r="5.5" fill="#5b7553"/><circle cx="30" cy="13" r="1.8" fill="#e8a7b3"/><circle cx="19" cy="15" r="1.5" fill="#e8a7b3"/></svg></span><span><b>Zen Garden</b><span>An easy, calm partner. No clock, no letters, and you can undo any move.</span></span><span class="chev">›</span></button>
       <button class="cxcard" id="cxCard">
         <span class="cx-chain" aria-hidden="true"><i></i><i class="m"></i><i></i><i class="m"></i><i></i></span>
         <span><b>Connect</b><span id="cxSub">Pick easy, medium or hard, then link two actors through their movies. Just for fun, no rating.</span></span><span class="chev">›</span>
@@ -715,7 +760,7 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
         <input class="inp" id="q" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-label="Your answer">
         <div class="strikes" id="strikes" title="Wrong guesses this turn"><i></i><i></i><i></i></div>
       </div>
-      <div class="acts"><button class="btn" id="chalBtn">Challenge</button><button class="btn danger" id="foldBtn">Give up</button></div>
+      <div class="acts"><button class="btn hidden" id="undoBtn" title="Take back your last move">↶ Undo</button><button class="btn" id="chalBtn">Challenge</button><button class="btn danger" id="foldBtn">Give up</button></div>
     </div>
     <div id="waitArea" class="wait hidden"><span id="waitMsg"></span><button class="btn" id="resend">Send link again</button><button class="btn hidden" id="alertBtn2">Turn on alerts</button><button class="btn primary hidden" id="nudgeBtn">Nudge</button><span class="nudgeinfo hidden" id="nudgeInfo"></span></div>
     <div id="overArea" class="row hidden"><button class="btn primary" id="rematch">Rematch</button><button class="btn" id="shareRes">Copy result</button></div>
@@ -1083,7 +1128,8 @@ function botSVG(id) {
   return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img"><defs><clipPath id="${cid}"><circle cx="50" cy="50" r="48"/></clipPath></defs><circle cx="50" cy="50" r="48" fill="${c.bg}"/><g clip-path="url(#${cid})">${back}${body}${face}${hair}${top}</g><circle cx="50" cy="50" r="48" fill="none" stroke="${AV_O}" stroke-width="3.5"/></svg>`;
 }
 
-function botAvatar(id, size) { return `<span class="bav" style="width:${size || 40}px;height:${size || 40}px">${botSVG(id)}</span>`; }
+const ZEN_SVG = '<svg viewBox="0 0 48 48" width="100%" height="100%"><circle cx="24" cy="24" r="23" fill="#ece3cc"/><path d="M6 34c6-3 12-3 18 0s12 3 18 0M8 39c5-2 11-2 16 0s11 2 16 0" fill="none" stroke="#d3c6a6" stroke-width="1.6" stroke-linecap="round"/><path d="M14 36h20l-2 5H16z" fill="#6b4f3a"/><path d="M24 36c0-5-1-8-5-11M23 30c2-3 5-4 8-5" fill="none" stroke="#5a3f2c" stroke-width="2.6" stroke-linecap="round"/><circle cx="17" cy="21" r="6" fill="#5b7553"/><circle cx="24" cy="16" r="7" fill="#6f8c63"/><circle cx="32" cy="22" r="5.5" fill="#5b7553"/><circle cx="30" cy="13" r="1.8" fill="#e8a7b3"/><circle cx="19" cy="15" r="1.5" fill="#e8a7b3"/></svg>';
+function botAvatar(id, size) { return `<span class="bav" style="width:${size || 40}px;height:${size || 40}px">${id === "zen" ? ZEN_SVG : botSVG(id)}</span>`; }
 /* ---------------- setup */
 let setupMode = null;
 function openSetup(mode) {
@@ -1178,7 +1224,7 @@ function startGame(mode, s) {
   if (mode === "local" || mode === "bot") store.set("local", { mode, s });
   show("game"); render(); afterCommit(null);
 }
-$("back").onclick = () => { clearTimeout(G.botTimer); G.mode = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); show("home"); renderMyGames(); refreshDailyCard(); loadBoard(segVal("lbTabs"), $("lbList"), $("lbNote")); loadRanks(); };
+$("back").onclick = () => { clearTimeout(G.botTimer); G.mode = null; document.body.classList.remove("zen"); if (location.hash) history.replaceState(null, "", location.pathname + location.search); show("home"); renderMyGames(); refreshDailyCard(); loadBoard(segVal("lbTabs"), $("lbList"), $("lbNote")); loadRanks(); };
 $("menuBtn").onclick = () => { $("rulesCopy").innerHTML = document.querySelector("details.rules ol").outerHTML; sheet("rulesSheet", true); };
 
 /* ---------------- text-a-friend 1v1: no setup screen */
@@ -1322,6 +1368,12 @@ function render() {
   if (s.p) s.p = s.p.map(n => typeof n === "string" ? n.replace(/^[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\s]+/u, "") || n : n);
   const modeLabel = s.daily ? "Daily #" + s.daily.n : s.rally ? "Rally" : { link: s.p.length > 2 ? "Group" : "1v1", bot: "vs Bots", local: "Pass & play", live: "Party " + (G.live ? G.live.code : "") }[G.mode];
   $("gttl").innerHTML = `${esc(modeLabel)}<small>${s.daily ? "Turn " + Math.min(s.dp.length + (s.st === "over" ? 0 : 1), Marquee.DAILY_TURNS) + " of " + Marquee.DAILY_TURNS + (s.st === "over" ? " · final" : "") : (s.rally ? "Chain " : "Round ") + s.rd + (s.st === "over" ? " · final" : "")}</small>`;
+  document.body.classList.toggle("zen", !!(s.zen && G.mode === "bot"));
+  if (s.zen && G.mode === "bot") {
+    $("gttl").innerHTML = `Zen Garden<small>Round ${s.rd} · no clock, no letters</small>`;
+    const won = i => s.hs.filter(h => h.l !== i).length;
+    $("score").innerHTML = s.p.map((name, i) => `<div class="prow${i === s.tn ? " turn" : ""}"><span class="nm">${esc(name)}</span><span class="zw">${won(i)} ${won(i) === 1 ? "round" : "rounds"}</span></div>`).join("");
+  } else
   if (s.daily) $("score").innerHTML = eraTrackHTML(s);
   else if (s.rally) $("score").innerHTML = `<div class="prow"><span class="nm">${esc(s.p[0])}</span><span class="bebas" style="font-size:40px;line-height:1">${(s.mv && s.mv[0]) || 0} <small style="font-size:18px;opacity:.7">${turnsWord((s.mv && s.mv[0]) || 0)}</small></span></div><div class="prow"><span class="nm" style="font-size:18px;opacity:.85">${botAvatar("rally", 26)} Usher stumped</span><span class="bebas" style="font-size:24px">${s.stumps || 0}</span></div>`;
   else if (G.mode === "link" && s.p.length === 2 && G.me != null) $("score").innerHTML = vsHTML(s);
@@ -1411,6 +1463,7 @@ function renderDock() {
   for (const [i, el] of [...$("strikes").children].entries()) el.classList.toggle("on", i < s.sk);
   const canChal = !s.rally && s.st === "play" && s.ch.length > 0 && s.cb[s.cb.length - 1] !== s.tn;
   $("chalBtn").classList.toggle("hidden", !!s.rally);
+  $("undoBtn").classList.toggle("hidden", !s.zen); $("undoBtn").disabled = !(G.zu && G.zu.length);
   $("chalBtn").disabled = !canChal;
   $("chalBtn").title = canChal ? `Bet ${s.p[s.cb[s.cb.length - 1]]} can't continue the chain` : "";
   $("foldBtn").textContent = s.rally ? "End rally" : s.st === "chal" ? "Can't — take the letter" : "Give up";
@@ -1570,6 +1623,9 @@ function choose(idx) {
   toast(r.why);
   commit(Marquee.strike(DB, G.s));
 }
+$("undoBtn").onclick = () => zenUndo();
+$("zenCard").onclick = () => startZen();
+document.body.insertAdjacentHTML("beforeend", '<div id="zenSky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>');
 $("chalBtn").onclick = () => { if (myTurn()) commit(Marquee.challenge(DB, G.s)); };
 $("foldBtn").onclick = () => { if (myTurn()) commit(Marquee.concede(DB, G.s)); };
 $("rematch").onclick = () => {
@@ -1590,6 +1646,8 @@ $("shareRes").onclick = async () => {
 /* ---------------- commit per mode */
 async function commit(ns) {
   const prev = G.s;
+  // Zen: remember the board before each of your moves so you can take it back
+  if (prev && prev.zen && G.mode === "bot" && prev.tn === 0) { (G.zu = G.zu || []).push(prev); if (G.zu.length > 80) G.zu.shift(); }
   if (G.mode === "live") { G.s = ns; render(); return liveWrite(ns); }
   G.s = ns;
   if (ns.daily) store.set("daily:" + ns.daily.n, ns);
@@ -1602,12 +1660,32 @@ function afterCommit(prev) {
   else if (G.mode === "bot" && s.st === "over" && prev && prev.st !== "over") { G.quip = Marquee.line(s.bot.lv, s.win === s.bot.i ? "win" : "lose"); recordBotScore(s); render(); loadBoard(s.bot.lv, $("lbGame"), null); }
   if (G.mode === "bot" && s.st !== "over" && s.tn === s.bot.i) {
     clearTimeout(G.botTimer);
-    G.botTimer = setTimeout(botMove, 900 + Math.random() * 1100);
+    G.botTimer = setTimeout(botMove, s.zen ? 1600 + Math.random() * 1400 : 900 + Math.random() * 1100);
   }
   if (G.mode === "link" && prev && (prev.tn !== s.tn || prev.rd !== s.rd || s.st === "over")) {
     G.awaitingSend = s.st !== "over"; renderDock(); openSend(prev);
   }
   if (G.mode === "local" && prev && prev.tn !== s.tn && s.st !== "over") toast(`${s.p[s.tn]}'s turn`);
+  if (G.mode === "bot" && s.zen) zenAfter(prev);
+}
+function zenAfter(prev) {
+  const s = G.s;
+  if (!s.zen || !prev || prev.rd === s.rd) return;
+  const last = s.hs[s.hs.length - 1];
+  if (last && last.l === 0) { G.quip = Marquee.line("zen", "rest"); render(); }
+}
+function startZen() {
+  const me = myName() || "You";
+  const s = Marquee.newGame([me, "Sensei Ren"], { bot: { i: 1, lv: "zen" }, timer: 0, start: "a", zen: true });
+  G.zu = []; G.quip = Marquee.line("zen", "hi");
+  startGame("bot", s);
+}
+function zenUndo() {
+  if (!G.s || !G.s.zen || !G.zu || !G.zu.length) return;
+  clearTimeout(G.botTimer); hideSugg(); $("q").value = "";
+  G.s = G.zu.pop(); store.set("local", { mode: "bot", s: G.s });
+  G.quip = Marquee.line("zen", "undo"); render();
+  setTimeout(() => { try { $("q").focus(); } catch (e) {} }, 50);
 }
 function botMove() {
   const s = G.s; if (G.mode !== "bot" || s.tn !== s.bot.i || s.st === "over") return;
