@@ -347,6 +347,16 @@ export class Store extends DurableObject {
     await this.kv.put("user:" + u, user);
   }
   async userEps(u) { const x = u && await this.kv.get("user:" + u); return x ? (x.eps || []) : []; }
+  async hasSub(ep) { return !!(ep && await this.kv.get("sub:" + await sha(ep))); }
+  async seatReach(g) {   // seat -> true when that seat's phone or account has a live alert subscription
+    const out = {}, n = (g.state && g.state.p || []).length;
+    for (let i = 0; i < n; i++) {
+      let ok = await this.hasSub((g.seats || {})[i]);
+      if (!ok) for (const e of await this.userEps((g.users || {})[i])) if (await this.hasSub(e)) { ok = true; break; }
+      out[i] = ok;
+    }
+    return out;
+  }
   async seatUsers(g) {
     const out = {};
     for (const [seat, u] of Object.entries(g.users || {})) { const x = await this.kv.get("user:" + u); out[seat] = { u, name: x ? x.name : u, r: x ? x.rating ?? START_RATING : null, rn: x ? x.rn || 0 : 0, av: x ? x.av || 0 : 0 }; }
@@ -360,7 +370,7 @@ export class Store extends DurableObject {
     g.users = g.users || {}; g.seats = g.seats || {};
     let seat = u ? Object.keys(g.users).find(k => g.users[k] === u) : undefined;
     if (seat == null && ep) seat = Object.keys(g.seats).find(k => g.seats[k] === ep);
-    if (seat != null) return { seat: +seat, state: s, v: g.v, users: await this.seatUsers(g) };
+    if (seat != null) { if (ep && !g.seats[seat]) { g.seats[seat] = ep; await this.kv.put("game:" + gid, g); } return { seat: +seat, state: s, v: g.v, users: await this.seatUsers(g), reach: await this.seatReach(g) }; }
     if (!s.lobby) throw new Error("This game already started");
     if (s.p.length >= (s.max || 6)) throw new Error("This game is full");
     let nm = String(name || "").trim().slice(0, 16) || "Player " + (s.p.length + 1);
@@ -372,7 +382,7 @@ export class Store extends DurableObject {
     if (u) await this.addGameToUser(u, gid);
     const host = new Set([g.seats[0]].concat(await this.userEps(g.users[0])));
     for (const t of host) if (t && t !== ep) await this.notify(t, { title: `${nm} joined your group game`, body: `${s.p.length} of ${s.max || 6} seats filled. Start whenever you're ready.` }, "/#g-" + gid);
-    return { seat, state: s, v: g.v, users: await this.seatUsers(g) };
+    return { seat, state: s, v: g.v, users: await this.seatUsers(g), reach: await this.seatReach(g) };
   }
   async groupInvite(gid, u, names) {
     if (!u) throw new Error("Sign in to invite friends");
@@ -393,7 +403,7 @@ export class Store extends DurableObject {
   async gameGet(gid) {
     const g = await this.kv.get("game:" + gid); if (!g) return null;
     const users = await this.seatUsers(g);
-    return { state: g.state, v: g.v, users, invited: g.invited || [], rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
+    return { state: g.state, v: g.v, users, reach: await this.seatReach(g), invited: g.invited || [], rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSave(gid, state, baseV, seat, ep, notice, from, u, invite) {
     const cur = await this.kv.get("game:" + gid);
@@ -446,7 +456,7 @@ export class Store extends DurableObject {
       const all = new Set(); for (const k of new Set(Object.keys(g.seats).concat(Object.keys(g.users)))) { if (+k === seat || String(state.tn) === k) continue; if (g.seats[k]) all.add(g.seats[k]); for (const e of await this.userEps(g.users[k])) all.add(e); }
       for (const t of all) if (t && !mine.has(t) && !targets.has(t)) await this.notify(t, { title: `${state.p[0]} started the group game`, body: `${state.p.length} players. You'll get a ping when it's your move.` }, "/#g-" + gid);
     }
-    return { v: g.v, pushed, users: await this.seatUsers(g), rated: g.rated || null, series: state.p.length === 2 ? await this.series(g.users[0], g.users[1]) : null };
+    return { v: g.v, pushed, reach: await this.seatReach(g), users: await this.seatUsers(g), rated: g.rated || null, series: state.p.length === 2 ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSeat(gid, seat, ep, u) {
     const g = await this.kv.get("game:" + gid); if (!g) return { ok: false };
@@ -455,7 +465,7 @@ export class Store extends DurableObject {
     if (u && !g.users[seat] && !Object.values(g.users).includes(u)) g.users[seat] = u;
     await this.kv.put("game:" + gid, g);
     if (u && g.users[seat] === u) await this.addGameToUser(u, gid);
-    return { ok: true, users: await this.seatUsers(g) };
+    return { ok: true, users: await this.seatUsers(g), reach: await this.seatReach(g) };
   }
 
   /* ---------- web push (payload-free: the service worker fetches the message from /api/inbox) */
@@ -470,9 +480,10 @@ export class Store extends DurableObject {
   }
   async register(sub, u) {
     if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint)) throw new Error("bad subscription");
+    const had = !!(await this.kv.get("sub:" + await sha(sub.endpoint)));
     await this.kv.put("sub:" + await sha(sub.endpoint), sub);
     if (u) { const usr = await this.kv.get("user:" + u); if (usr) { usr.eps = [sub.endpoint].concat((usr.eps || []).filter(e => e !== sub.endpoint)).slice(0, 8); await this.kv.put("user:" + u, usr); } }
-    return { ok: true };
+    return { ok: true, had };
   }
   // Each phone keeps a short queue (latest message per game). Every push pops the oldest one, so two games
   // pinging at once show two notifications. If the queue is empty, the last message is shown again
@@ -484,8 +495,12 @@ export class Store extends DurableObject {
     const m = box.q.shift() || box.last; box.last = m || null;
     await this.kv.put(k, box); return m || null;
   }
+  async pushTest(ep) {
+    const pushed = await this.notify(ep, { title: "Marquee alerts are on", body: "This is what you'll get when it's your move. Tap it to jump into the game." }, "/");
+    return { pushed, status: this.lastPush || null };
+  }
   async notify(ep, notice, url) {
-    const h = await sha(ep), sub = await this.kv.get("sub:" + h); if (!sub) return 0;
+    const h = await sha(ep), sub = await this.kv.get("sub:" + h); if (!sub) { this.lastPush = { status: 0, why: "not registered" }; return 0; }
     const gid = (/#g-([a-z0-9]+)/.exec(url || "") || [])[1] || null;
     const msg = { title: String(notice.title || "Marquee").slice(0, 80), body: String(notice.body || "").slice(0, 240), url, gid, at: Date.now() };
     let box = await this.kv.get("inbox:" + h); if (!box || !box.q) box = { q: [], last: null };
@@ -498,9 +513,10 @@ export class Store extends DurableObject {
     const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head + "." + claims));
     try {
       const r = await fetch(sub.endpoint, { method: "POST", headers: { TTL: "86400", Urgency: "high", Authorization: `vapid t=${head}.${claims}.${b64u(sig)}, k=${v.pub}`, "Content-Length": "0" } });
-      if (r.status === 404 || r.status === 410) { await this.kv.delete("sub:" + h); return 0; }
+      if (r.status === 404 || r.status === 410) { await this.kv.delete("sub:" + h); this.lastPush = { status: r.status, why: "expired" }; return 0; }
+      this.lastPush = { status: r.status, why: r.ok ? "" : (await r.text().catch(() => "")).slice(0, 120) };
       return r.ok ? 1 : 0;
-    } catch (e) { return 0; }
+    } catch (e) { this.lastPush = { status: 0, why: String(e && e.message || e).slice(0, 120) }; return 0; }
   }
 }
 
@@ -564,7 +580,7 @@ export default {
       }
       if (p === "/api/vapid") return json({ key: (await st.vapid()).pub });
       if (p === "/api/push/register" && req.method === "POST") { const b = await body(req); return json(await st.register(b.sub, me)); }
-      if (p === "/api/push/test" && req.method === "POST") { const b = await body(req); if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json({ pushed: await st.notify(b.ep, { title: "Marquee alerts are on", body: "This is what you'll get when it's your move. Tap it to jump into the game." }, "/") }); }
+      if (p === "/api/push/test" && req.method === "POST") { const b = await body(req); if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json(await st.pushTest(b.ep)); }
       // Safari -> Home Screen app handoff: iPhone links always open in Safari, so Safari parks the game here and the
       // app (same phone: same network address and iOS version) picks it up when it opens. Expires after 10 minutes.
       if (p === "/api/handoff") {

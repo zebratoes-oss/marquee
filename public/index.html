@@ -1716,6 +1716,26 @@ $("hoGo").onclick = async () => {
 $("hoStay").onclick = () => { sheet("handoffSheet", false); hoResolve("stay"); if (!acct()) toast("Tip: log in here with your account to play as yourself."); };
 $("hoNoApp").onclick = () => { sheet("handoffSheet", false); hoResolve("stay"); setTimeout(openGuide, 600); };
 $("hoNever").onclick = () => { store.set("noHandoff", true); sheet("handoffSheet", false); hoResolve("stay"); toast("Got it. Game links will just open here."); };
+// Every launch: make sure this phone's alert subscription still exists on the server and is attached to its games.
+// Phones quietly replace subscriptions now and then; without this, alerts stop for good while the app still says they're on.
+async function syncPush(force) {
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) || Notification.permission !== "granted") return;
+    if (isIOS && !standalone()) return;
+    if (!force && Date.now() - store.get("pushSyncAt", 0) < 30 * 60e3) return;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const { key } = await (await fetch("/api/vapid")).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) }); }
+    const r = await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON() }) });
+    if (!r.ok) return;
+    const j = await r.json().catch(() => ({})), changed = sub.endpoint !== pushEp() || !j.had;
+    store.set("pushEp", sub.endpoint); store.set("pushSyncAt", Date.now());
+    if (changed) for (const [gid, g] of Object.entries(store.get("games", {}))) if (g.me != null) claimSeat(gid, g.me);
+    paintAlerts();
+  } catch (e) {}
+}
+setTimeout(() => syncPush(true), 2500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncPush(false); });
 // In the Home Screen app: pick up a game that Safari handed off
 async function takeHandoff() {
   if (!standalone()) return;
@@ -1824,7 +1844,7 @@ async function srvSave(s, notice) {
       body: JSON.stringify({ state: s, baseV: G.gv || 0, seat: G.me, ep: pushEp() || null, notice, from: G.fromGid || null, invite: G.invite || null }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 409 && j.state) { G.gv = j.v; G.s = j.state; G.awaitingSend = false; render(); toast("They already moved. Here's the latest."); return false; }
-    if (r.ok) { G.gv = j.v; G.fromGid = null; G.nudge = null; G.invite = null; if (j.users) { G.gusers = j.users; G.ugid = (j.state && j.state.gid) || (G.s && G.s.gid); } if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
+    if (r.ok) { G.lastPushed = j.pushed || 0; G.reach = j.reach || null; G.gv = j.v; G.fromGid = null; G.nudge = null; G.invite = null; if (j.users) { G.gusers = j.users; G.ugid = (j.state && j.state.gid) || (G.s && G.s.gid); } if (j.rated && !G.rated) { G.rated = j.rated; loadMe(); } if (j.series !== undefined) { G.series = j.series; if (G.s && G.s.st === "over" && G.s.gid === s.gid) render(); } return true; }
   } catch (e) {}
   return false;
 }
@@ -1915,7 +1935,7 @@ $("guideLink").onclick = openGuide;
 $("guideGo").onclick = async () => {
   if (isIOS && !standalone()) return sheet("installSheet", false);
   if (alertsOn()) {
-    try { const r = await fetch("/api/push/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ep: pushEp() }) }); const j = await r.json(); toast(j.pushed ? "Test sent. It should pop up in a few seconds." : "Couldn't reach this device. Try turning alerts off and on."); }
+    try { const r = await fetch("/api/push/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ep: pushEp() }) }); const j = await r.json(); if (!j.pushed) { store.set("pushSyncAt", 0); syncPush(true); } toast(j.pushed ? "Test sent. It should pop up in a few seconds." : j.status && j.status.why === "not registered" ? "This phone's alert sign-up had lapsed. Fixed it: tap Test again." : "Couldn't reach this device. Try turning alerts off and on."); }
     catch (e) { toast("Couldn't send a test right now"); }
     return;
   }
@@ -2532,7 +2552,7 @@ async function openGroup() {
 function showLobby(gid, j) {
   let me = linkMe(j.state); const a = acct();
   if (me == null && a && j.users) for (const [seat, x] of Object.entries(j.users)) if (x.u === a.u) { me = +seat; setLinkMe(j.state, me); }
-  GRP = { gid, s: j.state, v: j.v, users: j.users || {}, invited: j.invited || [], me };
+  GRP = { gid, s: j.state, v: j.v, users: j.users || {}, invited: j.invited || [], me, reach: j.reach || {} };
   if (me != null) grpRow(gid, j.state, me);
   G.mode = null; show("lobby"); scrollTo(0, 0); renderLobby();
 }
@@ -2540,8 +2560,8 @@ function renderLobby() {
   const g = GRP, s = g.s, host = g.me === 0, n = s.p.length, max = s.max || 6, full = n >= max;
   const seat = i => {
     if (i >= n) return `<div class="gseat open"><span class="gnum">${i + 1}</span><span class="gtxt"><b>Open seat</b><small>Anyone with the link can take it</small></span></div>`;
-    const u = g.users[i], tags = [i === 0 ? "Host" : "", i === g.me ? "You" : ""].filter(Boolean);
-    return `<div class="gseat"><span class="gnum">${i + 1}</span>${u ? avatarHTML({ name: u.name, av: u.av, u: u.u }, 36) : monoNameHTML(s.p[i])}<span class="gtxt"><b>${esc(s.p[i])}</b><small>${u ? ratingTxt(u.r, u.rn) : "Guest"}</small></span>${tags.map(t => `<span class="gtag">${t}</span>`).join("")}</div>`;
+    const u = g.users[i], tags = [i === 0 ? "Host" : "", i === g.me ? "You" : ""].filter(Boolean), pings = g.reach && g.reach[i];
+    return `<div class="gseat"${g.me == null ? ` data-claim="${i}" style="cursor:pointer"` : ""}><span class="gnum">${i + 1}</span>${u ? avatarHTML({ name: u.name, av: u.av, u: u.u }, 36) : monoNameHTML(s.p[i])}<span class="gtxt"><b>${esc(s.p[i])}</b><small>${u ? ratingTxt(u.r, u.rn) : "Guest"} · ${pings ? "Alerts on" : "<span style=\"color:#b4232f\">No alerts yet</span>"}</small></span>${tags.map(t => `<span class="gtag">${t}</span>`).join("")}</div>`;
   };
   const lives = s.lv || 3, segLv = [1, 2, 3, 4, 5].map(v => `<button data-glv="${v}" aria-pressed="${v === lives}"${host ? "" : " disabled"}>${v}</button>`).join("");
   const segTm = [[0, "Untimed"], [60, "1 min"], [120, "2 min"], [300, "5 min"]].map(([v, t]) => `<button data-gtm="${v}" aria-pressed="${v === (s.tm || 0)}"${host ? "" : " disabled"}>${t}</button>`).join("");
@@ -2549,7 +2569,8 @@ function renderLobby() {
   $("gbWrap").innerHTML = `
     <div class="ghead"><div class="gkick">Group game · over text</div><h2>${n} of ${max} seats</h2>
       <p>${g.me == null ? `${esc(s.p[0])} is putting a game together. Grab a seat, then play your turns whenever you get a sec. You'll get a ping when you're up.` : host ? "Drop the link in your group chat. Everyone who taps it grabs a seat. Start once you've got at least 3." : `You're in, seat ${g.me + 1}. Waiting for ${esc(s.p[0])} to start. You'll get a ping when it's your move.`}</p></div>
-    ${g.me == null ? (full ? `<p class="fine" style="text-align:center">This game is full.</p>` : `<button class="btn primary gbig" id="gJoin">Join this game</button>`) : ""}
+    ${g.me == null ? (full ? `<p class="fine" style="text-align:center">This game is full.</p>` : `<button class="btn primary gbig" id="gJoin">Join this game</button>`) + (n > 1 ? `<p class="fine" style="text-align:center;margin:6px 0 0">Already joined in Safari or on another phone? Tap your name below.</p>` : "") : ""}
+    ${g.me != null && !(g.reach && g.reach[g.me]) ? `<button class="btn primary gbig" id="gAlerts">Turn on alerts so you know when you're up</button><p class="fine" style="text-align:center;margin:6px 0 0">Group games don't send texts. Alerts are how you find out it's your move.</p>` : ""}
     <div class="gseats">${Array.from({ length: max }, (_, i) => seat(i)).join("")}</div>
     ${invited.length ? `<p class="fine">Invited: ${invited.map(esc).join(", ")}. They'll show up here when they join.</p>` : ""}
     <div class="gset"><div class="field"><label>Lives each</label><div class="seg" id="gLv">${segLv}</div><p class="fine" style="margin:6px 0 0">${lives === 1 ? "Sudden death: lose one round and you're out." : `Lose a round, take a letter. Spell <b>${Marquee.LIFE_WORDS[lives]}</b> and you're out.`} Last one standing wins.</p></div>
@@ -2571,7 +2592,7 @@ async function grpJoin() {
   if (!nm && !acct()) return askName("What's your name?", "So the group knows who you are. You only set it once.", v => { if (!v) store.set("myName", "Player"); grpJoin(); });
   try {
     const j = await grpApi(GRP.gid + "/join", { name: nm, ep: pushEp() || null });
-    setLinkMe(j.state, j.seat); GRP.me = j.seat; GRP.s = j.state; GRP.v = j.v; GRP.users = j.users || {}; grpRow(GRP.gid, j.state, j.seat);
+    setLinkMe(j.state, j.seat); GRP.me = j.seat; GRP.s = j.state; GRP.v = j.v; GRP.users = j.users || {}; GRP.reach = j.reach || GRP.reach; grpRow(GRP.gid, j.state, j.seat);
     renderLobby(); toast("You're in. You'll get a ping when it's your move.");
     if (!alertsOn()) setTimeout(() => toast("Turn on alerts so you know when you're up"), 2500);
   } catch (e) { toast(e.message); grpPoll(true); }
@@ -2595,7 +2616,8 @@ async function grpPoll(force) {
       GRP = null; const s = j.state; G.gv = j.v; G.gusers = j.users || null; G.ugid = (j.state && j.state.gid) || null; G.series = null; G.rated = null; G.awaitingSend = false;
       let me = linkMe(s); G.me = me; startGame("link", s); if (me != null) { saveGameRow(s, "g-" + s.gid); claimSeat(s.gid, me); } greetLink(s); return;
     }
-    if (j.v !== g.v || force) { g.s = j.state; g.v = j.v; g.users = j.users || {}; g.invited = j.invited || []; if (g.me != null) grpRow(g.gid, g.s, g.me); renderLobby(); }
+    const rk = JSON.stringify(j.reach || {}) !== JSON.stringify(g.reach || {});
+    if (j.v !== g.v || force || rk) { g.s = j.state; g.v = j.v; g.users = j.users || {}; g.invited = j.invited || []; g.reach = j.reach || {}; if (g.me != null) grpRow(g.gid, g.s, g.me); renderLobby(); }
   } catch (e) {}
 }
 setInterval(() => grpPoll(false), 4000);
@@ -2605,6 +2627,14 @@ $("gbWrap").addEventListener("click", async e => {
   if (t.id === "gStart") return grpStart();
   if (t.id === "gCopy") { const txt = `Join my Marquee group game (${GRP.s.p.length}/${GRP.s.max || 6} seats so far): ${location.origin}/#g-${GRP.gid}`; if (navigator.share && (isIOS || isAndroid)) { try { await navigator.share({ text: txt }); return; } catch (err) { if (err && err.name === "AbortError") return; } } const ok = await copyPlain(txt); return toast(ok ? "Invite copied. Paste it in your group chat" : "Couldn't copy"); }
   if (t.id === "gFriends") return grpInviteSheet();
+  if (t.id === "gAlerts") { await alertsEntry(); if (alertsOn()) { claimSeat(GRP.gid, GRP.me); setTimeout(() => grpPoll(true), 1200); } return; }
+  const cl = t.closest("[data-claim]");
+  if (cl && GRP.me == null) {
+    const i = +cl.dataset.claim, nm = GRP.s.p[i];
+    if (!confirm(`Are you ${nm}? This phone takes over ${nm}'s seat and gets the alerts.`)) return;
+    setLinkMe(GRP.s, i); GRP.me = i; grpRow(GRP.gid, GRP.s, i); claimSeat(GRP.gid, i); renderLobby(); setTimeout(() => grpPoll(true), 1200);
+    return toast(alertsOn() ? `You're ${nm}. Alerts will come to this phone.` : `You're ${nm}. Turn on alerts to get pinged.`);
+  }
   const lv = t.closest("[data-glv]"); if (lv && GRP.me === 0) { GRP.s.lv = +lv.dataset.glv; store.set("grpLives", GRP.s.lv); return grpSaveLobby(); }
   const tm = t.closest("[data-gtm]"); if (tm && GRP.me === 0) { GRP.s.tm = +tm.dataset.gtm; store.set("grpClock", GRP.s.tm); return grpSaveLobby(); }
   const av = t.closest("[data-u]"); if (av) openProfile(av.dataset.u);
@@ -3221,7 +3251,10 @@ async function openSend(prev) {
   const livesNote = s.lv && s.rd === 1 && !s.hs.length && s.st !== "over" ? (s.lv === 1 ? " Sudden death: one life each." : ` ${s.lv} lives each.`) : "";
   const msg = `Marquee${prev ? ": " + describeMove(prev, s) : ""}\n${ask}${clock}${livesNote}`;
   if (saved) G.awaitingSend = false;
-  $("sendLead").textContent = saved
+  if (saved && s.p.length > 2 && s.st !== "over" && G.lastPushed) { renderDock(); saveGameRow(s, code); G.lastSend = { url, msg }; return toast(`Saved. ${s.p[s.tn]} just got a ping.`); }
+  $("sendLead").textContent = saved && s.p.length > 2 && s.st !== "over"
+    ? `Saved, but ${s.p[s.tn]} doesn't have alerts on, so no ping went out. Text them this link.`
+    : saved
     ? (alertsOn() ? "Saved. If they've turned on alerts, they just got a notification. First move of a new game? Send them this link once." : "Saved. Send this link so they know it's their turn. Turn on alerts and you'll get pinged when they go.")
     : "Copy this link to let them know you went. Your move is saved in it; they open it and play.";
   renderDock();
