@@ -2553,6 +2553,8 @@ async function chatSend(text) {
   } catch (e) { toast("Message didn't send. Try again."); }
 }
 $("chatBtn").onclick = chatOpen; $("chatBtn2").onclick = chatOpen;
+// leaving the game or lobby closes the chat with it
+const showBeforeChat = show; show = function (id) { if (!$("chatSheet").classList.contains("hidden")) { sheet("chatSheet", false); CH.pick = null; } return showBeforeChat.apply(this, arguments); };
 // reactions: tap a message to pick one, tap a reaction to add or take back yours
 $("chatList").addEventListener("click", async e => {
   const c = chatCtx(); if (!c) return;
