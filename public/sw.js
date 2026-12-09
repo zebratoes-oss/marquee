@@ -41,3 +41,24 @@ self.addEventListener("notificationclick", e => {
     return self.clients.openWindow(url.href);
   })());
 });
+
+// Offline: keep a copy of the app and every data file it has loaded. Online, the network always wins (so updates show
+// right away) and the copy is refreshed; offline, the last copy is served, so Zen Garden and bot games keep working.
+const OFF = "offline-v1", SHELL = ["/", "/engine.js", "/shim.js", "/manifest.webmanifest"];
+self.addEventListener("install", e => e.waitUntil(caches.open(OFF).then(c => c.addAll(SHELL)).catch(() => {})));
+self.addEventListener("fetch", e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== "GET" || u.origin !== self.location.origin || u.pathname.startsWith("/api/")) return;
+  const key = r.mode === "navigate" ? "/" : u.pathname + u.search;
+  e.respondWith((async () => {
+    try {
+      const res = await fetch(r);
+      if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(OFF).then(c => c.put(key, copy)).catch(() => {}); }
+      return res;
+    } catch (err) {
+      const hit = await caches.match(key, { cacheName: OFF }) || await caches.match(u.pathname, { cacheName: OFF });
+      if (hit) return hit;
+      throw err;
+    }
+  })());
+});

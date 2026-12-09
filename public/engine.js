@@ -750,12 +750,14 @@
     if (s.daily || s.zen) {
       // Daily: always hand the player the most playable link, so they decide how rare to go. Easy = a big movie
       // with this actor near the top of the billing (the same obscurity scale the bots use).
-      const sc = ranked.slice(0, 60).map(x => {
+      // Baseball rosters are deep, so "most answers" meant handing over journeymen: there, hand over the best-known name instead.
+      const mlb = db.sp === "mlb", pool = mlb ? (kind === "a" ? ranked.slice().sort((x, y) => db.aPop[y] - db.aPop[x]) : ranked).slice(0, 25) : ranked.slice(0, 60);
+      const sc = pool.map((x, j) => {
         const key = kind + (kind === "m" ? db.mId[x] : db.aId[x]);
         const fu = Object.assign({}, s.fu || {}); if (kind === "m" && db.mFr[x]) fu[db.mFr[x]] = key;
         const nxt = options(db, { ch: s.ch.concat([key]), fu, ru: s.ru }) || [];
         const easy = nxt.filter(y => (kind === "m" ? linkObs(db, y, x) : linkObs(db, x, y)) < 1.5).length;
-        return [Math.min(easy, 12) + rnd() * 1.5, x];
+        return [mlb ? Math.min(easy, 3) * 2 + (25 - j) / 5 + rnd() * 0.8 : Math.min(easy, 12) + rnd() * 1.5, x];
       }).sort((u, v) => v[0] - u[0]);
       return sc[0][1];
     }
