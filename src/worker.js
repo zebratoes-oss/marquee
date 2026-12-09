@@ -452,6 +452,17 @@ export class Store extends DurableObject {
     for (const t of seatsToTell) { if (g.seats[t]) targets.add(g.seats[t]); for (const e of await this.userEps(g.users[t])) targets.add(e); }
     let pushed = 0;
     for (const t of targets) if (t && !mine.has(t)) pushed += await this.notify(t, notice || { title: "Marquee", body: "Your move!" }, "/#g-" + gid);
+    // everyone else in the game gets a quiet heads-up that a move happened (the player who's up gets the buzz above)
+    if (state.st !== "over" && !state.lobby && !wasLobby && cur) {
+      const watch = new Set();
+      for (const k of new Set(Object.keys(g.seats).concat(Object.keys(g.users)))) {
+        if (+k === seat || String(state.tn) === k) continue;
+        if (g.seats[k]) watch.add(g.seats[k]); for (const e of await this.userEps(g.users[k])) watch.add(e);
+      }
+      const t0 = notice && notice.title ? String(notice.title) : `${state.p[seat] || "Someone"} moved`;
+      for (const t of watch) if (t && !mine.has(t) && !targets.has(t) && !(await this.kv.get("pq:" + await sha(t))))
+        await this.notify(t, { title: t0, body: `${state.p[state.tn] || "Next player"} is up.` }, "/#g-" + gid, true);
+    }
     if (wasLobby && !state.lobby) {   // the host started it: tell everyone else it's on
       const all = new Set(); for (const k of new Set(Object.keys(g.seats).concat(Object.keys(g.users)))) { if (+k === seat || String(state.tn) === k) continue; if (g.seats[k]) all.add(g.seats[k]); for (const e of await this.userEps(g.users[k])) all.add(e); }
       for (const t of all) if (t && !mine.has(t) && !targets.has(t)) await this.notify(t, { title: `${state.p[0]} started the group game`, body: `${state.p.length} players. You'll get a ping when it's your move.` }, "/#g-" + gid);
@@ -467,6 +478,23 @@ export class Store extends DurableObject {
     if (u && g.users[seat] === u) await this.addGameToUser(u, gid);
     return { ok: true, users: await this.seatUsers(g), reach: await this.seatReach(g) };
   }
+
+  /* ---------- group chat: the last 150 messages per game, readable by anyone with the game link */
+  async chatGet(gid, after) {
+    const c = (await this.kv.get("chat:" + gid)) || { n: 0, m: [] };
+    return { n: c.n, m: c.m.filter(x => x.i > (after || 0)) };
+  }
+  async chatPost(gid, seat, text, ep, u) {
+    const g = await this.kv.get("game:" + gid); if (!g || !g.state) throw new Error("No such game");
+    const name = g.state.p[seat]; if (seat == null || !Number.isInteger(seat) || name == null) throw new Error("Only a player can chat");
+    text = String(text || "").replace(/\s+/g, " ").trim().slice(0, 240); if (!text) throw new Error("Empty message");
+    const c = (await this.kv.get("chat:" + gid)) || { n: 0, m: [] };
+    c.n++; c.m = c.m.concat({ i: c.n, s: seat, nm: String(name).slice(0, 24), t: text, at: Date.now() }).slice(-150);
+    await this.kv.put("chat:" + gid, c);
+    return { n: c.n, m: c.m.slice(-1) };
+  }
+  async pushPrefs(ep, watch) { const k = "pq:" + await sha(ep); if (watch) await this.kv.delete(k); else await this.kv.put(k, 1); return { ok: true, watch: !!watch }; }
+  async pushPrefsGet(ep) { return { watch: !(await this.kv.get("pq:" + await sha(ep))) }; }
 
   /* ---------- web push (payload-free: the service worker fetches the message from /api/inbox) */
   async vapid() {
@@ -499,10 +527,10 @@ export class Store extends DurableObject {
     const pushed = await this.notify(ep, { title: "Marquee alerts are on", body: "This is what you'll get when it's your move. Tap it to jump into the game." }, "/");
     return { pushed, status: this.lastPush || null };
   }
-  async notify(ep, notice, url) {
+  async notify(ep, notice, url, silent) {
     const h = await sha(ep), sub = await this.kv.get("sub:" + h); if (!sub) { this.lastPush = { status: 0, why: "not registered" }; return 0; }
     const gid = (/#g-([a-z0-9]+)/.exec(url || "") || [])[1] || null;
-    const msg = { title: String(notice.title || "Marquee").slice(0, 80), body: String(notice.body || "").slice(0, 240), url, gid, at: Date.now() };
+    const msg = { title: String(notice.title || "Marquee").slice(0, 80), body: String(notice.body || "").slice(0, 240), url, gid, at: Date.now(), silent: !!silent };
     let box = await this.kv.get("inbox:" + h); if (!box || !box.q) box = { q: [], last: null };
     box.q = box.q.filter(m => m.gid !== gid || !gid).concat(msg).slice(-6);
     await this.kv.put("inbox:" + h, box);
@@ -512,7 +540,7 @@ export class Store extends DurableObject {
     const key = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
     const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head + "." + claims));
     try {
-      const r = await fetch(sub.endpoint, { method: "POST", headers: { TTL: "86400", Urgency: "high", Authorization: `vapid t=${head}.${claims}.${b64u(sig)}, k=${v.pub}`, "Content-Length": "0" } });
+      const r = await fetch(sub.endpoint, { method: "POST", headers: { TTL: "86400", Urgency: silent ? "normal" : "high", Authorization: `vapid t=${head}.${claims}.${b64u(sig)}, k=${v.pub}`, "Content-Length": "0" } });
       if (r.status === 404 || r.status === 410) { await this.kv.delete("sub:" + h); this.lastPush = { status: r.status, why: "expired" }; return 0; }
       this.lastPush = { status: r.status, why: r.ok ? "" : (await r.text().catch(() => "")).slice(0, 120) };
       return r.ok ? 1 : 0;
@@ -580,6 +608,7 @@ export default {
       }
       if (p === "/api/vapid") return json({ key: (await st.vapid()).pub });
       if (p === "/api/push/register" && req.method === "POST") { const b = await body(req); return json(await st.register(b.sub, me)); }
+      if (p === "/api/push/prefs") { const b = req.method === "POST" ? await body(req) : { ep: url.searchParams.get("ep") }; if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json(req.method === "POST" ? await st.pushPrefs(b.ep, !!b.watch) : await st.pushPrefsGet(b.ep)); }
       if (p === "/api/push/test" && req.method === "POST") { const b = await body(req); if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json(await st.pushTest(b.ep)); }
       // Safari -> Home Screen app handoff: iPhone links always open in Safari, so Safari parks the game here and the
       // app (same phone: same network address and iOS version) picks it up when it opens. Expires after 10 minutes.
@@ -619,6 +648,12 @@ export default {
       if (ph) { const r = await st.photo(ph[1], (url.searchParams.get("name") || "").slice(0, 80)); return new Response(JSON.stringify(r || {}), { headers: { "content-type": "application/json", "cache-control": r ? "public, max-age=86400" : "public, max-age=3600" } }); }
       const nm = /^\/api\/game\/([a-z0-9]+)\/nudge$/.exec(p);
       if (nm && req.method === "POST") { if (!GID_RE.test(nm[1])) return bad("bad game id"); const b = await body(req); return json(await st.nudge(nm[1], b.seat == null ? null : +b.seat, b.ep || null, me)); }
+      const gc = /^\/api\/game\/([a-z0-9]+)\/chat$/.exec(p);
+      if (gc) {
+        if (!GID_RE.test(gc[1])) return bad("bad game id");
+        if (req.method === "GET") return json(await st.chatGet(gc[1], +url.searchParams.get("after") || 0));
+        const b = await body(req); return json(await st.chatPost(gc[1], b.seat == null ? null : +b.seat, b.text, typeof b.ep === "string" ? b.ep : null, me));
+      }
       const gj = /^\/api\/game\/([a-z0-9]+)\/(join|invite)$/.exec(p);
       if (gj && req.method === "POST") {
         if (!GID_RE.test(gj[1])) return bad("bad game id"); const b = await body(req);
@@ -635,6 +670,6 @@ export default {
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
-    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you|No such game|already started|is full|invite friends/.test(m) ? 400 : 500); }
+    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you|No such game|Empty message|Only a player can chat|already started|is full|invite friends/.test(m) ? 400 : 500); }
   }
 };

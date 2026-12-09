@@ -17,8 +17,12 @@ self.addEventListener("push", e => {
       badge: "/icons/badge-96.png",
       data: { url },
       tag: "marquee-" + (m.gid || "turn"),
-      renotify: true
+      // someone else moved: quiet (no sound or buzz where the phone allows it). Your move: buzz.
+      silent: !!m.silent,
+      renotify: !m.silent,
+      vibrate: m.silent ? undefined : [180, 90, 180]
     });
+    if (m.silent) return;
     try { if (self.navigator.setAppBadge) self.navigator.setAppBadge((await self.registration.getNotifications()).length || 1); } catch (err) {}
   })());
 });

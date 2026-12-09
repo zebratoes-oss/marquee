@@ -247,6 +247,9 @@
     const key = kind + (kind === "m" ? db.mId[idx] : db.aId[idx]);
     if (s.ch.includes(key)) return { ok: false, why: "Already played this round" };
     if (s.ru && s.ru.includes(key)) return { ok: false, why: "Already played this rally" };
+    // group games open each round with a name people know (the sports game sets db.wkRank: a fame-rank cutoff, all-time greats always ok)
+    if (s.wk && !s.ch.length && kind === "a" && db.wkRank && !(idx < 300 || (idx < db.wkRank && (!db.aLast || db.aLast[idx] >= 1975))))
+      return { ok: false, why: db.aName[idx] + " is too deep a cut to open with. Start the round with a better-known player." };
     if (kind === "m" && db.mFr[idx] && s.fu && s.fu[db.mFr[idx]]) {
       const prev = s.fu[db.mFr[idx]], pi = itemIdx(db, prev);
       return { ok: false, franchise: true, why: prev === key

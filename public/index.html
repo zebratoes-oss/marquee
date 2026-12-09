@@ -560,6 +560,19 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:60;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.chatbtn{position:relative;display:inline-grid;place-items:center;min-width:40px}
+.chatbtn i{position:absolute;top:2px;right:0;min-width:17px;height:17px;border-radius:99px;background:#e5484d;color:#fff;font:700 11px/17px Inter,sans-serif;font-style:normal;text-align:center;padding:0 4px}
+.chat-h{display:flex;justify-content:space-between;align-items:center}.chat-h h2{font-size:34px;margin:0}
+.chat-list{height:min(46vh,420px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 2px;margin:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overscroll-behavior:contain}
+.chat-list .empty{margin:auto;color:var(--muted);font-size:14px;text-align:center}
+.cm{max-width:82%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:7px 11px;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.cm b{display:block;font-size:12px;margin-bottom:2px;color:hsl(var(--h) 60% 40%)}
+.cm.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:14px 14px 4px 14px}.cm.me b{display:none}
+.cm small{display:block;font-size:10.5px;opacity:.55;margin-top:2px}
+.chat-quick{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chat-quick button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
+.chat-in{display:grid;grid-template-columns:1fr auto;gap:8px}.chat-in input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+.chat-pref{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.3}.chat-pref input{margin-top:3px;width:18px;height:18px}.chat-pref small{display:block;color:var(--muted);font-size:12px}
 </style>
 
 <style id="zenCss">
@@ -727,8 +740,15 @@ body.zen #zenSky{display:block}
     <div class="lk-pic-txt"><small id="lkPicRole"></small><b id="lkPicName"></b><p id="lkPicKnown"></p></div>
   </div>
 </div>
+<div class="sheet hidden" id="chatSheet"><div><div class="wrap">
+  <div class="chat-h"><h2>Group chat</h2><button class="link" data-close>Done</button></div>
+  <div class="chat-list" id="chatList"></div>
+  <div class="chat-quick" id="chatQuick"><button>GG</button><button>🔥</button><button>😂</button><button>👀</button><button>🤡</button><button>No shot</button><button>Hurry up</button></div>
+  <form class="chat-in" id="chatForm" autocomplete="off"><input id="chatTxt" maxlength="240" placeholder="Say something to the group" enterkeyhint="send"><button class="btn primary" type="submit">Send</button></form>
+  <label class="chat-pref hidden" id="chatPref"><input type="checkbox" id="chatWatch"> <span>Quiet alert when someone else moves<small>You always get a buzz when it's your move.</small></span></label>
+</div></div></div>
 <main id="lobby" class="hidden">
-  <div class="top"><button class="link" id="gbBack" aria-label="Back to home">&larr; Home</button><div class="ttl">Group game</div><span style="width:60px"></span></div>
+  <div class="top"><button class="link" id="gbBack" aria-label="Back to home">&larr; Home</button><div class="ttl">Group game</div><button class="link chatbtn" id="chatBtn2" aria-label="Group chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><i class="hidden"></i></button></div>
   <div class="gb-wrap" id="gbWrap"></div>
 </main>
 <div class="sheet hidden" id="grpInvSheet"><div><div class="wrap">
@@ -748,7 +768,7 @@ body.zen #zenSky{display:block}
 </main>
 
 <main id="game" class="hidden">
-  <div class="top"><button class="link" id="back" aria-label="Back to home">&larr; Home</button><div class="ttl" id="gttl">Marquee</div><button class="link" id="menuBtn">Rules</button></div>
+  <div class="top"><button class="link" id="back" aria-label="Back to home">&larr; Home</button><div class="ttl" id="gttl">Marquee</div><button class="link chatbtn hidden" id="chatBtn" aria-label="Group chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><i class="hidden"></i></button><button class="link" id="menuBtn">Rules</button></div>
   <div class="score"><div class="board" id="score"></div></div>
   <div class="feed" id="feed"><div id="lastRound"></div><p class="fuline hidden" id="fuLine"></p><div class="chain" id="chain"></div><div id="feedEnd"></div></div>
   <div class="dock" id="dock">
@@ -2431,6 +2451,67 @@ function cxPuzzle(level, seed) {
   return null;
 }
 let CX = null;   // { P, st }
+/* ---------------- group chat */
+const CH = { gid: null, n: 0, m: [], busy: false };
+function chatCtx() {
+  if (GRP && !$("lobby").classList.contains("hidden")) return { gid: GRP.gid, seat: GRP.me, btn: "chatBtn2" };
+  const s = G.s; if (G.mode === "link" && s && s.gid && s.p && s.p.length > 2 && !$("game").classList.contains("hidden")) return { gid: s.gid, seat: G.me, btn: "chatBtn" };
+  return null;
+}
+const chatSeen = gid => store.get("chatSeen:" + gid, 0);
+function chatPaint() {
+  const c = chatCtx(); $("chatBtn").classList.toggle("hidden", !c || c.btn !== "chatBtn");
+  if (!c) return;
+  const unread = CH.gid === c.gid ? CH.m.filter(x => x.i > chatSeen(c.gid) && x.s !== c.seat).length : 0;
+  for (const id of ["chatBtn", "chatBtn2"]) { const i = $(id).querySelector("i"); i.textContent = unread > 9 ? "9+" : unread; i.classList.toggle("hidden", !unread); }
+}
+function chatRender() {
+  const c = chatCtx(), box = $("chatList"); if (!c) return;
+  const at = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = CH.m.length ? CH.m.map(x => `<div class="cm${x.s === c.seat ? " me" : ""}" style="--h:${(x.s * 67 + 210) % 360}"><b>${esc(x.nm)}</b>${esc(x.t)}<small>${new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small></div>`).join("")
+    : `<div class="empty">No messages yet. Talk some trash.</div>`;
+  if (at || !CH.rendered) box.scrollTop = box.scrollHeight; CH.rendered = true;
+  if (!$("chatSheet").classList.contains("hidden")) { store.set("chatSeen:" + c.gid, CH.n); }
+  chatPaint();
+}
+async function chatTick(force) {
+  const c = chatCtx(); chatPaint(); if (!c || CH.busy || (document.hidden && !force)) return;
+  if (CH.gid !== c.gid) { CH.gid = c.gid; CH.n = 0; CH.m = []; CH.rendered = false; CH.first = true; }
+  CH.busy = true;
+  try {
+    const r = await fetch(`/api/game/${c.gid}/chat?after=${CH.n}`, { cache: "no-store" }); const j = await r.json();
+    if (CH.gid === c.gid && j && j.m && j.m.length) {
+      const fresh = j.m.filter(x => x.i > CH.n); CH.m = CH.m.concat(fresh).slice(-150); CH.n = j.n;
+      const open = !$("chatSheet").classList.contains("hidden"), theirs = fresh.filter(x => x.s !== c.seat);
+      if (!open && !CH.first && theirs.length) { const x = theirs[theirs.length - 1]; toast(`💬 ${x.nm}: ${x.t.length > 60 ? x.t.slice(0, 58) + "…" : x.t}`); }
+      chatRender();
+    }
+    CH.first = false;
+  } catch (e) {} finally { CH.busy = false; }
+}
+setInterval(() => chatTick(false), 3500);
+async function chatOpen() {
+  const c = chatCtx(); if (!c) return;
+  sheet("chatSheet", true); CH.rendered = false; chatRender(); await chatTick(true); store.set("chatSeen:" + c.gid, CH.n); chatPaint();
+  const ep = pushEp(); $("chatPref").classList.toggle("hidden", !ep);
+  if (ep) fetch("/api/push/prefs?ep=" + encodeURIComponent(ep), { cache: "no-store" }).then(r => r.json()).then(j => { $("chatWatch").checked = !j || j.watch !== false; }).catch(() => { $("chatWatch").checked = true; });
+  $("chatTxt").disabled = c.seat == null; $("chatTxt").placeholder = c.seat == null ? "Grab a seat to chat" : "Say something to the group";
+}
+async function chatSend(text) {
+  const c = chatCtx(); text = String(text || "").trim(); if (!c || !text) return;
+  if (c.seat == null) return toast("Grab a seat to chat.");
+  try {
+    const r = await fetch(`/api/game/${c.gid}/chat`, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ seat: c.seat, text, ep: pushEp() || null }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "");
+    $("chatTxt").value = ""; await chatTick(true); store.set("chatSeen:" + c.gid, CH.n); chatPaint();
+  } catch (e) { toast("Message didn't send. Try again."); }
+}
+$("chatBtn").onclick = chatOpen; $("chatBtn2").onclick = chatOpen;
+$("chatForm").onsubmit = e => { e.preventDefault(); chatSend($("chatTxt").value); };
+$("chatQuick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) chatSend(b.textContent); });
+$("chatWatch").onchange = () => { const ep = pushEp(); if (!ep) return; fetch("/api/push/prefs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ep, watch: $("chatWatch").checked }) }).then(() => toast($("chatWatch").checked ? "You'll get a quiet alert when anyone moves." : "Only your-move alerts now.")).catch(() => {}); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) chatTick(true); });
+window.__chat = { tick: () => chatTick(true), ctx: () => chatCtx(), CH: () => CH };   // for tests
 window.__zt = { daily: n => startDaily(n), lab: k => { const i = k && Marquee.itemIdx(DB, k); return i == null ? "" : DB.label(k[0], i); },
   top: (n, raw) => { const kind = Marquee.needKind(G.s), o = (Marquee.options(DB, G.s) || []).slice(), f = x => kind === "m" ? DB.mVotes[x] : DB.aPop[x]; o.sort((a, b) => f(b) - f(a)); return raw ? o.slice(0, n) : o.slice(0, n).map(x => DB.label(kind, x)); },
   s: () => G.s, opts: () => Marquee.options(DB, G.s) || [], play: i => { const r = Marquee.play(DB, G.s, i); if (r.ok) commit(r.state); return r.ok; } };   // for tests
@@ -2616,7 +2697,7 @@ async function grpJoin() {
 }
 async function grpStart() {
   const g = GRP; if (g.me !== 0 || g.s.p.length < GRP_MIN) return;
-  const s = Marquee.newGame(g.s.p.slice(), { timer: g.s.tm || 0, lives: g.s.lv || 3 }); s.gid = g.gid;
+  const s = Marquee.newGame(g.s.p.slice(), { timer: g.s.tm || 0, lives: g.s.lv || 3 }); s.gid = g.gid; s.wk = 1;   // each round opens with a well-known name
   try {
     const j = await grpApi(g.gid, { state: s, baseV: g.v, seat: 0, ep: pushEp() || null });
     if (j._status === 409) { g.s = j.state; g.v = j.v; renderLobby(); return toast("Someone just joined. Check the seats and start again."); }
