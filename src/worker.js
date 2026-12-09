@@ -482,9 +482,21 @@ export class Store extends DurableObject {
   }
 
   /* ---------- group chat: the last 150 messages per game, readable by anyone with the game link */
-  async chatGet(gid, after) {
+  async chatGet(gid, after, v) {
     const c = (await this.kv.get("chat:" + gid)) || { n: 0, m: [] };
-    return { n: c.n, m: c.m.filter(x => x.i > (after || 0)) };
+    const out = { n: c.n, v: c.v || 0, m: c.m.filter(x => x.i > (after || 0)) };
+    if ((c.v || 0) !== v) out.rx = Object.fromEntries(c.m.filter(x => x.r && Object.keys(x.r).length).map(x => [x.i, x.r]));   // reactions changed: send them all
+    return out;
+  }
+  // reactions: each seat can put each emoji on a message once; tapping again takes it off
+  async chatReact(gid, i, seat, e) {
+    const EMO = ["👍", "😂", "🔥", "💀", "🐐", "🤡", "😤", "👀"];
+    if (!EMO.includes(e) || !Number.isInteger(seat) || seat < 0 || seat > 7) throw new Error("bad reaction");
+    const c = await this.kv.get("chat:" + gid), m = c && c.m.find(x => x.i === i); if (!m) throw new Error("No such message");
+    m.r = m.r || {}; const who = m.r[e] || [];
+    m.r[e] = who.includes(seat) ? who.filter(x => x !== seat) : who.concat(seat); if (!m.r[e].length) delete m.r[e];
+    c.v = (c.v || 0) + 1; await this.kv.put("chat:" + gid, c);
+    return { v: c.v, i, r: m.r };
   }
   async chatPost(gid, seat, text, ep, u) {
     const g = await this.kv.get("game:" + gid); if (!g || !g.state) throw new Error("No such game");
@@ -665,8 +677,10 @@ export default {
       const gc = /^\/api\/game\/([a-z0-9]+)\/chat$/.exec(p);
       if (gc) {
         if (!GID_RE.test(gc[1])) return bad("bad game id");
-        if (req.method === "GET") return json(await st.chatGet(gc[1], +url.searchParams.get("after") || 0));
-        const b = await body(req); return json(await st.chatPost(gc[1], b.seat == null ? null : +b.seat, b.text, typeof b.ep === "string" ? b.ep : null, me));
+        if (req.method === "GET") return json(await st.chatGet(gc[1], +url.searchParams.get("after") || 0, +url.searchParams.get("v") || 0));
+        const b = await body(req);
+        if (b.react) return json(await st.chatReact(gc[1], +b.i, b.seat == null ? null : +b.seat, String(b.react)));
+        return json(await st.chatPost(gc[1], b.seat == null ? null : +b.seat, b.text, typeof b.ep === "string" ? b.ep : null, me));
       }
       const gj = /^\/api\/game\/([a-z0-9]+)\/(join|invite)$/.exec(p);
       if (gj && req.method === "POST") {
@@ -684,6 +698,6 @@ export default {
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
-    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you|No such game|Empty message|Only a player can chat|already started|is full|invite friends/.test(m) ? 400 : 500); }
+    } catch (e) { const m = e.message || "error"; return bad(m, /taken|Usernames|Passwords|Wrong username|Too many|too big|bad bot|bad claim|signed out|Game is over|your turn|Only a player|board|initials|Sign in or reload|bad score|No player|That's you|No such game|Empty message|bad reaction|No such message|Only a player can chat|already started|is full|invite friends/.test(m) ? 400 : 500); }
   }
 };

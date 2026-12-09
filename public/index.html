@@ -569,6 +569,11 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 .cm b{display:block;font-size:12px;margin-bottom:2px;color:hsl(var(--h) 60% 40%)}
 .cm.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:14px 14px 4px 14px}.cm.me b{display:none}
 .cm small{display:block;font-size:10.5px;opacity:.55;margin-top:2px}
+.cmw{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.cmw.me{align-items:flex-end}.cmw .cm{max-width:82%;cursor:pointer}
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin:0 4px}.rx{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:1px 7px;font:600 12.5px/1.5 Inter,sans-serif;cursor:pointer}
+.rx.mine{border-color:#2f80ed;background:light-dark(#e4efff,#0d1d38)}
+.rxpick{display:flex;gap:2px;padding:4px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px #0002}
+.rxpick button{border:0;background:transparent;font-size:21px;line-height:1;padding:4px 5px;cursor:pointer;border-radius:8px}.rxpick button:active{background:var(--line)}
 .chat-quick{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chat-quick button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
 .chat-in{display:grid;grid-template-columns:1fr auto;gap:8px}.chat-in input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
@@ -2489,7 +2494,8 @@ $("aaLater").onclick = () => { store.set("acctAskLater", Date.now()); sheet("acc
 $("aaGo").onclick = () => { sheet("acctAsk", false); openAuth("signup"); };
 $("aaLogin").onclick = () => { sheet("acctAsk", false); openAuth("login"); };
 /* ---------------- group chat */
-const CH = { gid: null, n: 0, m: [], busy: false };
+const CH = { gid: null, n: 0, v: 0, m: [], busy: false, pick: null };
+const RX = ["👍", "😂", "🔥", "💀", "🐐", "🤡", "😤", "👀"];
 function chatCtx() {
   if (GRP && !$("lobby").classList.contains("hidden")) return { gid: GRP.gid, seat: GRP.me, btn: "chatBtn2" };
   const s = G.s; if (G.mode === "link" && s && s.gid && s.p && s.p.length > 2 && !$("game").classList.contains("hidden")) return { gid: s.gid, seat: G.me, btn: "chatBtn" };
@@ -2505,7 +2511,8 @@ function chatPaint() {
 function chatRender() {
   const c = chatCtx(), box = $("chatList"); if (!c) return;
   const at = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-  box.innerHTML = CH.m.length ? CH.m.map(x => `<div class="cm${x.s === c.seat ? " me" : ""}" style="--h:${(x.s * 67 + 210) % 360}"><b>${esc(x.nm)}</b>${esc(x.t)}<small>${new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small></div>`).join("")
+  const rx = x => { const r = x.r || {}, ks = RX.filter(e => r[e] && r[e].length); return ks.length ? `<div class="rxs">${ks.map(e => `<button class="rx${r[e].includes(c.seat) ? " mine" : ""}" data-i="${x.i}" data-e="${e}">${e} ${r[e].length}</button>`).join("")}</div>` : ""; };
+  box.innerHTML = CH.m.length ? CH.m.map(x => `<div class="cmw${x.s === c.seat ? " me" : ""}"><div class="cm${x.s === c.seat ? " me" : ""}" data-i="${x.i}" style="--h:${(x.s * 67 + 210) % 360}"><b>${esc(x.nm)}</b>${esc(x.t)}<small>${new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small></div>${rx(x)}${CH.pick === x.i ? `<div class="rxpick">${RX.map(e => `<button data-i="${x.i}" data-e="${e}">${e}</button>`).join("")}</div>` : ""}</div>`).join("")
     : `<div class="empty">No messages yet. Talk some trash.</div>`;
   if (at || !CH.rendered) box.scrollTop = box.scrollHeight; CH.rendered = true;
   if (!$("chatSheet").classList.contains("hidden")) { store.set("chatSeen:" + c.gid, CH.n); }
@@ -2513,12 +2520,14 @@ function chatRender() {
 }
 async function chatTick(force) {
   const c = chatCtx(); chatPaint(); if (!c || CH.busy || (document.hidden && !force)) return;
-  if (CH.gid !== c.gid) { CH.gid = c.gid; CH.n = 0; CH.m = []; CH.rendered = false; CH.first = true; }
+  if (CH.gid !== c.gid) { CH.gid = c.gid; CH.n = 0; CH.v = 0; CH.m = []; CH.rendered = false; CH.first = true; CH.pick = null; }
   CH.busy = true;
   try {
-    const r = await fetch(`/api/game/${c.gid}/chat?after=${CH.n}`, { cache: "no-store" }); const j = await r.json();
+    const r = await fetch(`/api/game/${c.gid}/chat?after=${CH.n}&v=${CH.v}`, { cache: "no-store" }); const j = await r.json();
+    if (CH.gid === c.gid && j && j.rx) { CH.v = j.v; const old = CH.m.map(x => JSON.stringify(x.r || {})).join(); for (const x of CH.m) x.r = j.rx[x.i] || undefined; if (!j.m.length && old !== CH.m.map(x => JSON.stringify(x.r || {})).join()) chatRender(); }
     if (CH.gid === c.gid && j && j.m && j.m.length) {
       const fresh = j.m.filter(x => x.i > CH.n); CH.m = CH.m.concat(fresh).slice(-150); CH.n = j.n;
+      if (j.rx) for (const x of CH.m) x.r = j.rx[x.i] || undefined;
       const open = !$("chatSheet").classList.contains("hidden"), theirs = fresh.filter(x => x.s !== c.seat);
       if (!open && !CH.first && theirs.length) { const x = theirs[theirs.length - 1]; toast(`💬 ${x.nm}: ${x.t.length > 60 ? x.t.slice(0, 58) + "…" : x.t}`); }
       chatRender();
@@ -2544,6 +2553,20 @@ async function chatSend(text) {
   } catch (e) { toast("Message didn't send. Try again."); }
 }
 $("chatBtn").onclick = chatOpen; $("chatBtn2").onclick = chatOpen;
+// reactions: tap a message to pick one, tap a reaction to add or take back yours
+$("chatList").addEventListener("click", async e => {
+  const c = chatCtx(); if (!c) return;
+  const b = e.target.closest("[data-e]");
+  if (b) {
+    if (c.seat == null) return toast("Grab a seat to react.");
+    const i = +b.dataset.i, em = b.dataset.e, x = CH.m.find(y => y.i === i); CH.pick = null;
+    if (x) { x.r = x.r || {}; const w = x.r[em] || []; x.r[em] = w.includes(c.seat) ? w.filter(y => y !== c.seat) : w.concat(c.seat); chatRender(); }
+    try { const r = await fetch(`/api/game/${c.gid}/chat`, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ react: em, i, seat: c.seat }) }); const j = await r.json(); if (r.ok && x) { x.r = j.r; CH.v = j.v; chatRender(); } } catch (err) {}
+    return;
+  }
+  const m = e.target.closest(".cm[data-i]"); if (!m) return;
+  CH.pick = CH.pick === +m.dataset.i ? null : +m.dataset.i; chatRender();
+});
 $("chatForm").onsubmit = e => { e.preventDefault(); chatSend($("chatTxt").value); };
 $("chatQuick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) chatSend(b.textContent); });
 

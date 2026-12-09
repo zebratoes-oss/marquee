@@ -315,6 +315,10 @@
       return { state: endRound(db, s, s.cg.by, "challenge-answered", { by: s.cg.by, on: s.cg.on }), ok: true };
     }
     let rar = null;
+    if (s.wk) {   // group games keep each seat's turns and deep cuts (the two rarest tiers), for ratings and profiles
+      const gx = s.gx = s.gx || {}, me = gx[s.tn] = gx[s.tn] || { t: 0, d: 0 };
+      me.t++; if (s.ch.length && rarity(db, s, idx).tier >= TIERS.length - 2) me.d++;
+    }
     if (s.daily && s.tn === 0) {
       rar = rarity(db, s, idx);
       if (s.daily.v === 2) {   // points for keeping the run going, plus a rarity bonus on top
