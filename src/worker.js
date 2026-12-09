@@ -457,7 +457,9 @@ export class Store extends DurableObject {
       const watch = new Set();
       for (const k of new Set(Object.keys(g.seats).concat(Object.keys(g.users)))) {
         if (+k === seat || String(state.tn) === k) continue;
-        if (g.seats[k]) watch.add(g.seats[k]); for (const e of await this.userEps(g.users[k])) watch.add(e);
+        const ux = g.users[k] && await this.kv.get("user:" + g.users[k]);
+        if (ux && ux.watch === false) continue;   // this player only wants alerts on their own move
+        if (g.seats[k]) watch.add(g.seats[k]); for (const e of (ux && ux.eps) || []) watch.add(e);
       }
       const t0 = notice && notice.title ? String(notice.title) : `${state.p[seat] || "Someone"} moved`;
       for (const t of watch) if (t && !mine.has(t) && !targets.has(t) && !(await this.kv.get("pq:" + await sha(t))))
@@ -493,8 +495,16 @@ export class Store extends DurableObject {
     await this.kv.put("chat:" + gid, c);
     return { n: c.n, m: c.m.slice(-1) };
   }
-  async pushPrefs(ep, watch) { const k = "pq:" + await sha(ep); if (watch) await this.kv.delete(k); else await this.kv.put(k, 1); return { ok: true, watch: !!watch }; }
-  async pushPrefsGet(ep) { return { watch: !(await this.kv.get("pq:" + await sha(ep))) }; }
+  // alert mode: every move (watch) or only your own move. Kept per phone, and on the account when signed in.
+  async pushPrefs(ep, watch, u) {
+    if (ep) { const k = "pq:" + await sha(ep); if (watch) await this.kv.delete(k); else await this.kv.put(k, 1); }
+    if (u) { const usr = await this.kv.get("user:" + u); if (usr) { usr.watch = !!watch; await this.kv.put("user:" + u, usr); } }
+    return { ok: true, watch: !!watch };
+  }
+  async pushPrefsGet(ep, u) {
+    if (u) { const usr = await this.kv.get("user:" + u); if (usr && usr.watch != null) return { watch: usr.watch }; }
+    return { watch: !(ep && await this.kv.get("pq:" + await sha(ep))) };
+  }
 
   /* ---------- web push (payload-free: the service worker fetches the message from /api/inbox) */
   async vapid() {
@@ -607,8 +617,12 @@ export default {
         return new Response(Uint8Array.from(atob(a.b64), c => c.charCodeAt(0)), { headers: { "content-type": a.type, "cache-control": "public, max-age=31536000, immutable" } });
       }
       if (p === "/api/vapid") return json({ key: (await st.vapid()).pub });
-      if (p === "/api/push/register" && req.method === "POST") { const b = await body(req); return json(await st.register(b.sub, me)); }
-      if (p === "/api/push/prefs") { const b = req.method === "POST" ? await body(req) : { ep: url.searchParams.get("ep") }; if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json(req.method === "POST" ? await st.pushPrefs(b.ep, !!b.watch) : await st.pushPrefsGet(b.ep)); }
+      if (p === "/api/push/register" && req.method === "POST") { const b = await body(req); const r = await st.register(b.sub, me); if (typeof b.watch === "boolean" && b.sub && b.sub.endpoint) await st.pushPrefs(b.sub.endpoint, b.watch, null); return json(r); }
+      if (p === "/api/push/prefs") {
+        const b = req.method === "POST" ? await body(req) : { ep: url.searchParams.get("ep") };
+        const ep = typeof b.ep === "string" && /^https:\/\//.test(b.ep) ? b.ep : null; if (!ep && !me) return bad("bad endpoint");
+        return json(req.method === "POST" ? await st.pushPrefs(ep, !!b.watch, me) : await st.pushPrefsGet(ep, me));
+      }
       if (p === "/api/push/test" && req.method === "POST") { const b = await body(req); if (typeof b.ep !== "string" || !/^https:\/\//.test(b.ep)) return bad("bad endpoint"); return json(await st.pushTest(b.ep)); }
       // Safari -> Home Screen app handoff: iPhone links always open in Safari, so Safari parks the game here and the
       // app (same phone: same network address and iOS version) picks it up when it opens. Expires after 10 minutes.

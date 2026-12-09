@@ -573,6 +573,11 @@ textarea.copybox{width:100%;resize:none;font:13px/1.45 Inter,system-ui,sans-seri
 .chat-quick button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 14px Inter,sans-serif;cursor:pointer}
 .chat-in{display:grid;grid-template-columns:1fr auto;gap:8px}.chat-in input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
 .chat-pref{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.3}.chat-pref input{margin-top:3px;width:18px;height:18px}.chat-pref small{display:block;color:var(--muted);font-size:12px}
+.amode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:12px;padding:3px;margin-top:8px}
+.amode button{border:0;border-radius:9px;padding:9px 6px;font:600 14px Inter,sans-serif;background:transparent;color:var(--ink);cursor:pointer}
+.amode button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px #0002}
+.chat-pref{display:block}.chat-pref small{margin-top:2px}
+.aa-pref{margin-top:14px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card)}.aa-pref b{font-size:15px}.aa-pref small{display:block;color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.35}
 </style>
 
 <style id="zenCss">
@@ -745,7 +750,14 @@ body.zen #zenSky{display:block}
   <div class="chat-list" id="chatList"></div>
   <div class="chat-quick" id="chatQuick"><button>GG</button><button>🔥</button><button>😂</button><button>👀</button><button>🤡</button><button>No shot</button><button>Hurry up</button></div>
   <form class="chat-in" id="chatForm" autocomplete="off"><input id="chatTxt" maxlength="240" placeholder="Say something to the group" enterkeyhint="send"><button class="btn primary" type="submit">Send</button></form>
-  <label class="chat-pref hidden" id="chatPref"><input type="checkbox" id="chatWatch"> <span>Quiet alert when someone else moves<small>You always get a buzz when it's your move.</small></span></label>
+  <div class="chat-pref hidden" id="chatPref"><span>Alert me on<small>Other people's moves come in quietly. Your move always buzzes.</small></span><div class="amode" role="radiogroup" aria-label="When to alert me"><button type="button" data-am="all">Every move</button><button type="button" data-am="mine">Only my turn</button></div></div>
+</div></div></div>
+<div class="sheet hidden" id="acctAsk"><div><div class="wrap">
+  <h2 style="font-size:36px">Make an account?</h2>
+  <p class="fine">You're in as a guest. An account takes 10 seconds (just a username and password, no email) and means you get pinged when it's your move, on any phone you sign in on. Your record counts too.</p>
+  <div class="aa-pref"><b>Ping me on</b><div class="amode" role="radiogroup" aria-label="When to alert me"><button type="button" data-am="all">Every move</button><button type="button" data-am="mine">Only my turn</button></div><small id="aaNote"></small></div>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="aaLater">Not now</button><button class="btn primary" id="aaGo">Make an account</button></div>
+  <p class="fine" style="text-align:center;margin-top:10px"><button class="link" id="aaLogin">I have one. Log in</button></p>
 </div></div></div>
 <main id="lobby" class="hidden">
   <div class="top"><button class="link" id="gbBack" aria-label="Back to home">&larr; Home</button><div class="ttl">Group game</div><button class="link chatbtn" id="chatBtn2" aria-label="Group chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><i class="hidden"></i></button></div>
@@ -1760,7 +1772,7 @@ async function syncPush(force) {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) { const { key } = await (await fetch("/api/vapid")).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) }); }
-    const r = await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON() }) });
+    const r = await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON(), watch: alertMode() !== "mine" }) });
     if (!r.ok) return;
     const j = await r.json().catch(() => ({})), changed = sub.endpoint !== pushEp() || !j.had;
     store.set("pushEp", sub.endpoint); store.set("pushSyncAt", Date.now());
@@ -1786,7 +1798,7 @@ async function route() {
   try {
     let s;
     G.gusers = null; G.series = null; G.rated = null;
-    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); if (j.state && j.state.lobby) return showLobby(h.slice(2), j); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.ugid = (j.state && j.state.gid) || null; G.series = j.series || null; G.rated = j.rated || null; G.nudge = j.nudge || null; }
+    if (h.startsWith("g-")) { const j = await srvLoad(h.slice(2)); askAccount(h.slice(2)); if (j.state && j.state.lobby) return showLobby(h.slice(2), j); s = j.state; G.gv = j.v; G.gusers = j.users || null; G.ugid = (j.state && j.state.gid) || null; G.series = j.series || null; G.rated = j.rated || null; G.nudge = j.nudge || null; }
     else { s = h.startsWith("2-") ? unpackLink(h) : await Marquee.decode(h); G.gv = 0; }
     if (s.ch.some(it => Marquee.itemIdx(DB, it) == null)) throw new Error("unknown title");
     G.awaitingSend = false; G.me = null;
@@ -1960,6 +1972,7 @@ function openGuide() {
   $("guideTitle").textContent = isIOS && !standalone() ? "Add Marquee to your Home Screen" : perm === "denied" ? "Unblock alerts" : on ? "Alerts are on" : "Get turn alerts";
   $("guideLead").textContent = lead;
   $("guideBody").innerHTML = `<ol class="gsteps">${steps.map(t => `<li><span>${t}</span></li>`).join("")}</ol>${box ? `<div class="gbox">${box}</div>` : ""}`;
+  if (on) { $("guideBody").insertAdjacentHTML("beforeend", `<div class="aa-pref"><b>Ping me on</b><div class="amode" role="radiogroup" aria-label="When to alert me"><button type="button" data-am="all">Every move</button><button type="button" data-am="mine">Only my turn</button></div></div>`); paintAlertMode(); }
   $("guideGo").textContent = go;
   $("guideGo").classList.toggle("hidden", perm === "denied" && !(isIOS && !standalone()));
   sheet("installSheet", true);
@@ -1987,7 +2000,7 @@ async function enableAlerts() {
     const { key } = await (await fetch("/api/vapid")).json();
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
-    const r = await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON() }) });
+    const r = await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON(), watch: alertMode() !== "mine" }) });
     if (!r.ok) throw new Error("register");
     store.set("pushEp", sub.endpoint);
     for (const [gid, g] of Object.entries(store.get("games", {}))) if (g.me != null) claimSeat(gid, g.me);
@@ -2451,6 +2464,30 @@ function cxPuzzle(level, seed) {
   return null;
 }
 let CX = null;   // { P, st }
+/* ---------------- alert mode + the account ask on invite links */
+const alertMode = () => store.get("alertMode", "all");
+function paintAlertMode() {
+  const m = alertMode();
+  document.querySelectorAll(".amode [data-am]").forEach(b => { b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(b.dataset.am === m)); });
+  if ($("aaNote")) $("aaNote").textContent = m === "all" ? "A buzz when it's your move, and a quiet alert whenever anyone else goes." : "Only a buzz when it's your move.";
+}
+async function setAlertMode(m, quiet) {
+  store.set("alertMode", m); paintAlertMode();
+  const ep = pushEp();
+  if (ep || acct()) try { await fetch("/api/push/prefs", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ ep: ep || null, watch: m !== "mine" }) }); } catch (e) {}
+  if (!quiet) toast(m === "all" ? "Alerts on every move. Yours buzz, the rest are quiet." : "Alerts only when it's your move.");
+}
+document.addEventListener("click", e => { const b = e.target.closest(".amode [data-am]"); if (b) setAlertMode(b.dataset.am); });
+// Guests who open someone's game link: offer an account once per game (and not again for two days after "Not now").
+function askAccount(gid) {
+  if (acct() || !gid) return;
+  const asked = store.get("acctAsked", {}); if (asked[gid] || Date.now() - store.get("acctAskLater", 0) < 2 * 864e5) return;
+  asked[gid] = 1; store.set("acctAsked", asked);
+  setTimeout(() => { if (acct() || document.querySelector(".sheet:not(.hidden)")) return; paintAlertMode(); sheet("acctAsk", true); }, 1800);
+}
+$("aaLater").onclick = () => { store.set("acctAskLater", Date.now()); sheet("acctAsk", false); };
+$("aaGo").onclick = () => { sheet("acctAsk", false); openAuth("signup"); };
+$("aaLogin").onclick = () => { sheet("acctAsk", false); openAuth("login"); };
 /* ---------------- group chat */
 const CH = { gid: null, n: 0, m: [], busy: false };
 function chatCtx() {
@@ -2493,8 +2530,8 @@ setInterval(() => chatTick(false), 3500);
 async function chatOpen() {
   const c = chatCtx(); if (!c) return;
   sheet("chatSheet", true); CH.rendered = false; chatRender(); await chatTick(true); store.set("chatSeen:" + c.gid, CH.n); chatPaint();
-  const ep = pushEp(); $("chatPref").classList.toggle("hidden", !ep);
-  if (ep) fetch("/api/push/prefs?ep=" + encodeURIComponent(ep), { cache: "no-store" }).then(r => r.json()).then(j => { $("chatWatch").checked = !j || j.watch !== false; }).catch(() => { $("chatWatch").checked = true; });
+  const ep = pushEp(); $("chatPref").classList.toggle("hidden", !ep && !acct());
+  paintAlertMode();
   $("chatTxt").disabled = c.seat == null; $("chatTxt").placeholder = c.seat == null ? "Grab a seat to chat" : "Say something to the group";
 }
 async function chatSend(text) {
@@ -2509,7 +2546,7 @@ async function chatSend(text) {
 $("chatBtn").onclick = chatOpen; $("chatBtn2").onclick = chatOpen;
 $("chatForm").onsubmit = e => { e.preventDefault(); chatSend($("chatTxt").value); };
 $("chatQuick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) chatSend(b.textContent); });
-$("chatWatch").onchange = () => { const ep = pushEp(); if (!ep) return; fetch("/api/push/prefs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ep, watch: $("chatWatch").checked }) }).then(() => toast($("chatWatch").checked ? "You'll get a quiet alert when anyone moves." : "Only your-move alerts now.")).catch(() => {}); };
+
 document.addEventListener("visibilitychange", () => { if (!document.hidden) chatTick(true); });
 window.__chat = { tick: () => chatTick(true), ctx: () => chatCtx(), CH: () => CH };   // for tests
 window.__zt = { daily: n => startDaily(n), lab: k => { const i = k && Marquee.itemIdx(DB, k); return i == null ? "" : DB.label(k[0], i); },
@@ -3160,6 +3197,8 @@ async function authSubmit() {
     store.set("acct", { token: j.token, name: j.name, u: j.u }); store.set("myName", j.name);
     sheet("authSheet", false); paintAcct(); toast(authMode === "signup" ? `Welcome, ${j.name}!` : `Signed in as ${j.name}`);
     linkDeviceToAccount(); loadMe(); fbSync().then(paintFbChips);
+    if (authMode === "signup") setAlertMode(alertMode(), true);
+    else fetch("/api/push/prefs", { cache: "no-store", headers: authH() }).then(r => r.json()).then(j => { if (j && typeof j.watch === "boolean") { store.set("alertMode", j.watch ? "all" : "mine"); paintAlertMode(); if (pushEp()) setAlertMode(alertMode(), true); } }).catch(() => {});
   } catch (e) { $("authErr").textContent = /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "Can't reach the server. Check your connection." : e.message; }
   finally { $("authGo").disabled = false; }
 }
@@ -3173,7 +3212,7 @@ async function linkDeviceToAccount() {
   try {
     if ("serviceWorker" in navigator && pushEp()) {
       const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-      if (sub) await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON() }) });
+      if (sub) await fetch("/api/push/register", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ sub: sub.toJSON(), watch: alertMode() !== "mine" }) });
     }
     for (const [gid, g] of Object.entries(store.get("games", {}))) if (g.me != null)
       await fetch("/api/game/" + gid + "/seat", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, authH()), body: JSON.stringify({ seat: g.me, ep: pushEp() || null }) });
