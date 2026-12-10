@@ -346,7 +346,7 @@
 
   /** Current player challenges the player who named the last item. */
   function challenge(db, s0) {
-    if (s0.st !== "play" || s0.ch.length === 0 || s0.rally) return s0;
+    if (s0.st !== "play" || s0.ch.length === 0 || s0.rally || s0.sk > 0) return s0;   // no challenging once you have guessed this turn
     const s = clone(s0), target = s.cb[s.cb.length - 1];
     if (target === s.tn) return s0;
     s.cg = { by: s.tn, on: target }; s.st = "chal"; s.tn = target; s.sk = 0;
@@ -726,7 +726,7 @@
     const known = s.daily ? (options(db, s) || []) : botOptions(db, s, id).filter(x => rnd() < recallChance(db, s, p, x));
     if (known.length) return { act: "play", idx: pick(db, s, p, known, rnd) };
     if (s.sk < MAX_STRIKES - 1 && rnd() < p.err) { const w = wrongGuess(db, s, rnd); if (w != null) return { act: "wrong", idx: w }; }
-    if (s.st === "chal" || s.rally) return { act: "concede" };
+    if (s.st === "chal" || s.rally || s.sk > 0) return { act: "concede" };
     // Challenge or fold? A smart bot sizes up the prompt (a big star has lots of easy answers, a deep cut few);
     // a weak one just guesses.
     if (rnd() < (p.smart || 0)) {

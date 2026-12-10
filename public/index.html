@@ -751,7 +751,7 @@ body.zen #zenSky{display:block}
   </div>
 </div>
 <div class="sheet hidden" id="chatSheet"><div><div class="wrap">
-  <div class="chat-h"><h2>Group chat</h2><button class="link" data-close>Done</button></div>
+  <div class="chat-h"><h2>Chat</h2><button class="link" data-close>Done</button></div>
   <div class="chat-list" id="chatList"></div>
   <div class="chat-quick" id="chatQuick"><button>GG</button><button>🔥</button><button>😂</button><button>👀</button><button>🤡</button><button>No shot</button><button>Hurry up</button></div>
   <form class="chat-in" id="chatForm" autocomplete="off"><input id="chatTxt" maxlength="240" placeholder="Say something to the group" enterkeyhint="send"><button class="btn primary" type="submit">Send</button></form>
@@ -785,7 +785,7 @@ body.zen #zenSky{display:block}
 </main>
 
 <main id="game" class="hidden">
-  <div class="top"><button class="link" id="back" aria-label="Back to home">&larr; Home</button><div class="ttl" id="gttl">Marquee</div><button class="link chatbtn hidden" id="chatBtn" aria-label="Group chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><i class="hidden"></i></button><button class="link" id="menuBtn">Rules</button></div>
+  <div class="top"><button class="link" id="back" aria-label="Back to home">&larr; Home</button><div class="ttl" id="gttl">Marquee</div><button class="link chatbtn hidden" id="chatBtn" aria-label="Chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><i class="hidden"></i></button><button class="link" id="menuBtn">Rules</button></div>
   <div class="score"><div class="board" id="score"></div></div>
   <div class="feed" id="feed"><div id="lastRound"></div><p class="fuline hidden" id="fuLine"></p><div class="chain" id="chain"></div><div id="feedEnd"></div></div>
   <div class="dock" id="dock">
@@ -1506,11 +1506,11 @@ function renderDock() {
   $("q").placeholder = kind === "m" ? "Type a movie title" : "Type an actor's name";
   $("q").disabled = !mine || over;
   for (const [i, el] of [...$("strikes").children].entries()) el.classList.toggle("on", i < s.sk);
-  const canChal = !s.rally && s.st === "play" && s.ch.length > 0 && s.cb[s.cb.length - 1] !== s.tn;
+  const canChal = !s.rally && s.st === "play" && s.ch.length > 0 && s.cb[s.cb.length - 1] !== s.tn && !(s.sk > 0);
   $("chalBtn").classList.toggle("hidden", !!s.rally);
   $("undoBtn").classList.toggle("hidden", !s.zen); $("undoBtn").disabled = !(G.zu && G.zu.length);
   $("chalBtn").disabled = !canChal;
-  $("chalBtn").title = canChal ? `Bet ${s.p[s.cb[s.cb.length - 1]]} can't continue the chain` : "";
+  $("chalBtn").title = canChal ? `Bet ${s.p[s.cb[s.cb.length - 1]]} can't continue the chain` : s.st === "play" && s.sk > 0 ? "You already guessed this turn, so you can't challenge now" : "";
   $("foldBtn").textContent = s.rally ? "End rally" : s.st === "chal" ? "Can't — take the letter" : "Give up";
   syncTimer();
   if (typeof paintAlerts === "function") paintAlerts();
@@ -2498,7 +2498,7 @@ const CH = { gid: null, n: 0, v: 0, m: [], busy: false, pick: null };
 const RX = ["👍", "😂", "🔥", "💀", "🐐", "🤡", "😤", "👀"];
 function chatCtx() {
   if (GRP && !$("lobby").classList.contains("hidden")) return { gid: GRP.gid, seat: GRP.me, btn: "chatBtn2" };
-  const s = G.s; if (G.mode === "link" && s && s.gid && s.p && s.p.length > 2 && !$("game").classList.contains("hidden")) return { gid: s.gid, seat: G.me, btn: "chatBtn" };
+  const s = G.s; if (G.mode === "link" && s && s.gid && s.p && s.p.length >= 2 && !$("game").classList.contains("hidden")) return { gid: s.gid, seat: G.me, btn: "chatBtn" };
   return null;
 }
 const chatSeen = gid => store.get("chatSeen:" + gid, 0);
