@@ -290,10 +290,25 @@
     const left = s.p.map((_, i) => i).filter(i => alive(s, i));
     s.lr = lr; s.ch = []; s.cb = []; s.cg = null; s.sk = 0;
     if (left.length <= 1) { s.st = "over"; s.win = left[0] ?? null; return s; }
-    s.rd++; s.st = "play"; s.k0 = rollK0(s);
+    s.rd++; s.st = "play";
     s.op = alive(s, loser) ? loser : nextAlive(s, loser);
-    s.tn = s.op;
+    s.tn = s.op; s.k0 = flipK0(s, lr, s.op);
     return s;
+  }
+  // Each new round swaps jobs: whoever named teams last round names players this round, and the other way round.
+  // The opener's kind is set so the opener does the opposite of last round (with an even number of players that flips everyone).
+  // "Random" start mode stays random.
+  function flipK0(s, lr, op) {
+    if (s.sm === "r" || !lr || !lr.ch || !lr.ch.length) return rollK0(s);
+    const i = lr.cb.indexOf(op);
+    let was;
+    if (i >= 0) was = lr.ch[i][0];
+    else {   // the opener never got a turn last round: work it out from the seat order
+      let seat = lr.cb[0], steps = 0, guard = 0;
+      while (seat !== op && guard++ < 64) { seat = (seat + 1) % s.p.length; if (alive(s, seat) || seat === op) steps++; }
+      was = steps % 2 === 0 ? lr.ch[0][0] : (lr.ch[0][0] === "a" ? "m" : "a");
+    }
+    return was === "a" ? "m" : "a";
   }
 
   function useFranchise(db, s, key) {
