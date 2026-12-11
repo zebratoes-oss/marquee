@@ -98,6 +98,19 @@ export class Store extends DurableObject {
     const [x, y] = a < b ? [a, b] : [b, a], r = await this.kv.get("h2h:" + x + "|" + y);
     return r ? { [x]: r.wx, [y]: r.wy, games: r.wx + r.wy } : { [x]: 0, [y]: 0, games: 0 };
   }
+  // one line per game for the games hub
+  gameRow(gid, g, me) { const s = g.state; return { gid, p: s.p, tn: s.tn, st: s.st, win: s.win, lobby: s.lobby ? 1 : 0, max: s.max || 0, me, sp: s.sp || null, rd: s.rd || 1, l: s.l || null, lv: s.lv || 3, at: g.mv || g.at || g.created }; }
+  async gameRows(ids) {
+    const out = [];
+    for (const gid of [...new Set(ids)].slice(0, 25)) { if (!GID_RE.test(gid)) continue; const g = await this.kv.get("game:" + gid); if (g && g.state) out.push(this.gameRow(gid, g, null)); }
+    return out;
+  }
+  // hide a game from your hub for good (kept on the account, so it stays hidden on every device)
+  async hideGame(u, gid, hide) {
+    const usr = await this.kv.get("user:" + u); if (!usr) throw new Error("Sign in first");
+    const h = new Set(usr.hid || []); if (hide) h.add(gid); else h.delete(gid);
+    usr.hid = [...h].slice(-300); await this.kv.put("user:" + u, usr); return { ok: true, hid: usr.hid };
+  }
   async me(u) {
     const user = await this.kv.get("user:" + u); if (!user) return null;
     const h2h = [];
@@ -111,9 +124,9 @@ export class Store extends DurableObject {
     for (const gid of (user.games || []).slice(0, 25)) {
       const g = await this.kv.get("game:" + gid); if (!g || !g.state) continue;
       const seat = Object.keys(g.users || {}).find(k => g.users[k] === u);
-      games.push({ gid, p: g.state.p, tn: g.state.tn, st: g.state.st, win: g.state.win, lobby: g.state.lobby ? 1 : 0, max: g.state.max || 0, me: seat == null ? null : +seat, at: g.at || g.created });
+      games.push(this.gameRow(gid, g, seat == null ? null : +seat));
     }
-    return Object.assign(this.pub(user), { h2h, games, friends: user.friends || [], freqIn: user.freqIn || [], freqOut: user.freqOut || [] });
+    return Object.assign(this.pub(user), { h2h, games, hid: user.hid || [], friends: user.friends || [], freqIn: user.freqIn || [], freqOut: user.freqOut || [] });
   }
   async applyRating(u, d, kind, won) {
     const usr = await this.kv.get("user:" + u); if (!usr) return null;
@@ -602,6 +615,8 @@ export default {
       if (p === "/api/auth/login" && req.method === "POST") { const b = await body(req); const r = await st.login(String(b.name || "").trim(), b.pw); return withCookie(json(r), r.token); }
       if (p === "/api/auth/logout" && req.method === "POST") { if (hdr) await st.logout(hdr); if (ck) await st.logout(ck); return withCookie(json({ ok: true }), null); }
       if (p === "/api/me") { if (!me) return bad("signed out", 401); return withCookie(json(await st.me(me)), token); }
+      if (p === "/api/me/hide" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); if (!GID_RE.test(String(b.gid || ""))) return bad("bad game"); return json(await st.hideGame(me, b.gid, !!b.hide)); }
+      if (p === "/api/games") { const ids = String(url.searchParams.get("ids") || "").split(",").filter(Boolean); return json({ games: await st.gameRows(ids) }); }
       if (p === "/api/rate/bot" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateBot(me, String(b.lv || ""), String(b.rid || ""), !!b.won)); }
       if (p === "/api/rate/group" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.rateGroup(String(b.room || ""), me)); }
       if (p === "/api/room/claim" && req.method === "POST") { if (!me) return bad("signed out", 401); const b = await body(req); return json(await st.claimRoom(String(b.room || ""), String(b.uid || ""), me)); }
