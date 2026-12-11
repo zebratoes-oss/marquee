@@ -403,7 +403,7 @@ export class Store extends DurableObject {
   async gameGet(gid) {
     const g = await this.kv.get("game:" + gid); if (!g) return null;
     const users = await this.seatUsers(g);
-    return { state: g.state, v: g.v, users, reach: await this.seatReach(g), invited: g.invited || [], rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
+    return { state: g.state, v: g.v, mv: g.mv || g.at || null, users, reach: await this.seatReach(g), invited: g.invited || [], rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSave(gid, state, baseV, seat, ep, notice, from, u, invite) {
     const cur = await this.kv.get("game:" + gid);
@@ -416,6 +416,8 @@ export class Store extends DurableObject {
     g.users = g.users || {};
     const wasOver = cur && cur.state && cur.state.st === "over", wasLobby = !!(cur && cur.state && cur.state.lobby);
     if (cur && cur.state && cur.state.lobby && seat !== 0) return { conflict: true, game: cur };   // only the host changes or starts a lobby
+    const tk = x => x ? [x.rd, (x.ch || []).length, x.tn, x.st, !!x.lobby].join(":") : "";
+    if (!cur || tk(cur.state) !== tk(state)) g.mv = Date.now();   // time of the last real move (a vote to skip doesn't reset the clock)
     g.state = state; g.v = (g.v || 0) + 1; g.at = Date.now();
     if (ep && seat != null) g.seats[seat] = ep;
     if (u && seat != null && !g.users[seat] && !Object.values(g.users).includes(u)) g.users[seat] = u;
@@ -469,7 +471,7 @@ export class Store extends DurableObject {
       const all = new Set(); for (const k of new Set(Object.keys(g.seats).concat(Object.keys(g.users)))) { if (+k === seat || String(state.tn) === k) continue; if (g.seats[k]) all.add(g.seats[k]); for (const e of await this.userEps(g.users[k])) all.add(e); }
       for (const t of all) if (t && !mine.has(t) && !targets.has(t)) await this.notify(t, { title: `${state.p[0]} started the group game`, body: `${state.p.length} players. You'll get a ping when it's your move.` }, "/#g-" + gid);
     }
-    return { v: g.v, pushed, reach: await this.seatReach(g), users: await this.seatUsers(g), rated: g.rated || null, series: state.p.length === 2 ? await this.series(g.users[0], g.users[1]) : null };
+    return { v: g.v, mv: g.mv || g.at || null, pushed, reach: await this.seatReach(g), users: await this.seatUsers(g), rated: g.rated || null, series: state.p.length === 2 ? await this.series(g.users[0], g.users[1]) : null };
   }
   async gameSeat(gid, seat, ep, u) {
     const g = await this.kv.get("game:" + gid); if (!g) return { ok: false };
