@@ -405,7 +405,7 @@ export class Store extends DurableObject {
     const users = await this.seatUsers(g);
     return { state: g.state, v: g.v, mv: g.mv || g.at || null, users, reach: await this.seatReach(g), invited: g.invited || [], rated: g.rated || null, nudge: g.nudge && g.nudge.v === g.v ? g.nudge : null, series: g.state && g.state.p.length === 2 && g.users ? await this.series(g.users[0], g.users[1]) : null };
   }
-  async gameSave(gid, state, baseV, seat, ep, notice, from, u, invite) {
+  async gameSave(gid, state, baseV, seat, ep, notice, from, u, invite, also) {
     const cur = await this.kv.get("game:" + gid);
     if (cur && baseV !== cur.v) return { conflict: true, game: cur };
     let seats = {};
@@ -454,6 +454,14 @@ export class Store extends DurableObject {
     for (const t of seatsToTell) { if (g.seats[t]) targets.add(g.seats[t]); for (const e of await this.userEps(g.users[t])) targets.add(e); }
     let pushed = 0;
     for (const t of targets) if (t && !mine.has(t)) pushed += await this.notify(t, notice || { title: "Marquee", body: "Your move!" }, "/#g-" + gid);
+    // extra alerts for other seats (a vote to skip tells everyone still in it), each seat at most once
+    const told = new Set(targets);
+    for (const x of (Array.isArray(also) ? also : []).slice(0, 4)) {
+      if (!x || !x.notice || !Array.isArray(x.seats)) continue;
+      const nt = { title: String(x.notice.title || "Marquee").slice(0, 80), body: String(x.notice.body || "").slice(0, 200) };
+      for (const st_ of x.seats.slice(0, 8)) { if (+st_ === seat) continue; const eps = new Set([g.seats[st_]].concat(await this.userEps(g.users[st_])));
+        for (const e of eps) if (e && !mine.has(e) && !told.has(e)) { told.add(e); pushed += await this.notify(e, nt, "/#g-" + gid); } }
+    }
     // everyone else in the game gets a quiet heads-up that a move happened (the player who's up gets the buzz above)
     if (state.st !== "over" && !state.lobby && !wasLobby && cur) {
       const watch = new Set();
@@ -464,7 +472,7 @@ export class Store extends DurableObject {
         if (g.seats[k]) watch.add(g.seats[k]); for (const e of (ux && ux.eps) || []) watch.add(e);
       }
       const t0 = notice && notice.title ? String(notice.title) : `${state.p[seat] || "Someone"} moved`;
-      for (const t of watch) if (t && !mine.has(t) && !targets.has(t) && !(await this.kv.get("pq:" + await sha(t))))
+      for (const t of watch) if (t && !mine.has(t) && !targets.has(t) && !told.has(t) && !(await this.kv.get("pq:" + await sha(t))))
         await this.notify(t, { title: t0, body: `${state.p[state.tn] || "Next player"} is up.` }, "/#g-" + gid, true);
     }
     if (wasLobby && !state.lobby) {   // the host started it: tell everyone else it's on
@@ -696,7 +704,7 @@ export default {
         const b = await body(req);
         if (gm[2]) return json(await st.gameSeat(gid, +b.seat, b.ep || null, me));
         if (!b.state || !Array.isArray(b.state.p) || !Array.isArray(b.state.ch)) return bad("bad state");
-        const r = await st.gameSave(gid, b.state, b.baseV ?? 0, b.seat == null ? null : +b.seat, b.ep || null, b.notice, b.from || null, me, b.invite || null);
+        const r = await st.gameSave(gid, b.state, b.baseV ?? 0, b.seat == null ? null : +b.seat, b.ep || null, b.notice, b.from || null, me, b.invite || null, b.also || null);
         return r.conflict ? json({ conflict: true, state: r.game.state, v: r.game.v }, 409) : json(r);
       }
       return bad("not found", 404);
