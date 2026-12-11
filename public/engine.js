@@ -269,7 +269,7 @@
     if (s.zen) {
       // Zen: nobody takes a letter; the round is noted and the next chain begins
       const n = s.ch.length;
-      s.hs.push({ l: loser, why, n });
+      s.hs.push({ l: loser, why, n, ch: s.ch.slice(), cb: s.cb.slice() });   // the whole round, for the game log
       s.lr = Object.assign({ loser, why, ch: s.ch.slice(), cb: s.cb.slice(), rd: s.rd, fu: Object.assign({}, s.fu || {}) }, extra || {});
       s.ch = []; s.cb = []; s.cg = null; s.sk = 0; s.fu = {}; s.rd++; s.st = "play"; s.k0 = rollK0(s); s.op = loser; s.tn = loser;
       return s;
@@ -278,7 +278,7 @@
     const lr = Object.assign({ loser, why, ch: s.ch.slice(), cb: s.cb.slice(), rd: s.rd, fu: Object.assign({}, s.fu || {}), ru: s.ru ? s.ru.slice() : undefined }, extra || {});
     if (s.rally) {
       // Rally: you have one life. If the bot is stumped, the rally carries on with a fresh chain you open.
-      s.hs.push({ l: loser, why, n });
+      s.hs.push({ l: loser, why, n, ch: s.ch.slice(), cb: s.cb.slice() });   // the whole round, for the game log
       s.lr = lr; s.ch = []; s.cb = []; s.cg = null; s.sk = 0;
       if (loser === 0) { s.st = "over"; s.win = 1; return s; }
       s.ru = (s.ru || []).concat(lr.ch);      // nothing repeats for the whole rally
@@ -286,7 +286,7 @@
       return s;
     }
     s.l[loser]++;
-    s.hs.push({ l: loser, why, n });
+    s.hs.push({ l: loser, why, n, ch: s.ch.slice(), cb: s.cb.slice() });   // the whole round, for the game log
     const left = s.p.map((_, i) => i).filter(i => alive(s, i));
     s.lr = lr; s.ch = []; s.cb = []; s.cg = null; s.sk = 0;
     if (left.length <= 1) { s.st = "over"; s.win = left[0] ?? null; return s; }
